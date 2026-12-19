@@ -66,3 +66,8 @@ src/
   Илүү гарсан тамга дараагийн картад шилжинэ (`max_entries` хүртэл).
 - Бэлэгт бүртгүүлэхийн өмнө нэр, утас, хаяг заавал оруулсан байх ёстой.
 - `allow_duplicate = false` бэлэгт нэг хүн нэг л удаа бүртгүүлнэ.
+
+## Деплой
+
+- **Frontend:** `main` салбар руу push хийхэд Netlify автоматаар build хийж https://stamp-rally-jp.netlify.app руу гаргана.
+- **DB өөрчлөлт:** `supabase/migrations/`-д шинэ файл нэмээд `npx supabase db push --remote`.
