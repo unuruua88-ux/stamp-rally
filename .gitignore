@@ -7,3 +7,6 @@ dist
 # credentials – never commit
 Pass.txt
 *.tsbuildinfo
+
+# Local Netlify folder
+.netlify
