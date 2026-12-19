@@ -1,6 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { ArrowLeft, CheckCircle2, Lock, Mail, XCircle } from 'lucide-react';
 import { sendPasswordReset, updatePassword } from '@/api/profile';
+import { AuthShell } from '@/components/AuthShell';
+import { BtnSpinner, useToast } from '@/components/ui';
 import { errorMessage } from '@/lib/supabase';
 
 /** パスワード再設定メールの送信 */
@@ -25,28 +28,33 @@ export function ForgotPasswordPage() {
   }
 
   return (
-    <div className="auth-page">
+    <AuthShell>
+      <Link to="/login" className="back-link"><ArrowLeft />ログインへ戻る</Link>
       <h1>パスワード再設定</h1>
+      <p className="lead">登録したメールアドレスに再設定用のリンクを送ります。</p>
       {sent ? (
-        <div className="alert success">再設定用のメールを送信しました。メール内のリンクを開いてください。</div>
+        <div className="alert success"><CheckCircle2 />再設定用のメールを送信しました。メール内のリンクを開いてください。</div>
       ) : (
-        <form onSubmit={onSubmit} className="card">
-          {error && <div className="alert error">{error}</div>}
+        <form onSubmit={onSubmit}>
+          {error && <div className="alert error" style={{ marginBottom: 16 }}><XCircle />{error}</div>}
           <label className="field">
-            <span>登録したメールアドレス</span>
-            <input className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+            <span>メールアドレス</span>
+            <div className="input-icon">
+              <Mail />
+              <input className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+            </div>
           </label>
-          <button className="btn block" disabled={busy}>送信する</button>
+          <button className="btn block lg" disabled={busy}>{busy ? <BtnSpinner /> : '送信する'}</button>
         </form>
       )}
-      <p className="center"><Link to="/login">ログイン画面へ戻る</Link></p>
-    </div>
+    </AuthShell>
   );
 }
 
 /** メールのリンクから開く：新しいパスワードの設定 */
 export function UpdatePasswordPage() {
   const navigate = useNavigate();
+  const toast = useToast();
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -58,6 +66,7 @@ export function UpdatePasswordPage() {
     setError('');
     try {
       await updatePassword(password);
+      toast.success('パスワードを変更しました');
       navigate('/', { replace: true });
     } catch (err) {
       setError(errorMessage(err));
@@ -67,17 +76,21 @@ export function UpdatePasswordPage() {
   }
 
   return (
-    <div className="auth-page">
+    <AuthShell>
       <h1>新しいパスワード</h1>
-      <form onSubmit={onSubmit} className="card">
-        {error && <div className="alert error">{error}</div>}
+      <p className="lead">8文字以上で設定してください。</p>
+      <form onSubmit={onSubmit}>
+        {error && <div className="alert error" style={{ marginBottom: 16 }}><XCircle />{error}</div>}
         <label className="field">
-          <span>新しいパスワード（8文字以上）</span>
-          <input className="input" type="password" required autoComplete="new-password"
-            value={password} onChange={(e) => setPassword(e.target.value)} />
+          <span>新しいパスワード</span>
+          <div className="input-icon">
+            <Lock />
+            <input className="input" type="password" required autoComplete="new-password"
+              value={password} onChange={(e) => setPassword(e.target.value)} />
+          </div>
         </label>
-        <button className="btn block" disabled={busy}>変更する</button>
+        <button className="btn block lg" disabled={busy}>{busy ? <BtnSpinner /> : '変更する'}</button>
       </form>
-    </div>
+    </AuthShell>
   );
 }

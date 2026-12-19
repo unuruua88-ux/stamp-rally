@@ -1,8 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { Lock, Mail, MailCheck, XCircle } from 'lucide-react';
 import { register } from '@/api/profile';
 import { useAuth } from '@/auth/AuthProvider';
+import { AuthShell } from '@/components/AuthShell';
 import { GoogleButton } from '@/components/GoogleButton';
+import { BtnSpinner } from '@/components/ui';
 import { errorMessage } from '@/lib/supabase';
 import { safeNext } from './LoginPage';
 
@@ -46,41 +49,63 @@ export function RegisterPage() {
 
   if (needsConfirm) {
     return (
-      <div className="auth-page">
-        <div className="card center">
+      <AuthShell>
+        <div className="center">
+          <div className="empty-icon" style={{ margin: '0 auto 16px', width: 72, height: 72, borderRadius: 24, display: 'grid', placeItems: 'center', background: 'var(--brand-50)', color: 'var(--brand)' }}>
+            <MailCheck size={34} />
+          </div>
           <h1>確認メールを送信しました</h1>
-          <p>{email} に届いたメールのリンクを開いて登録を完了してください。</p>
-          <Link to="/login" className="btn block">ログイン画面へ</Link>
+          <p className="lead">{email} に届いたメールのリンクを開いて登録を完了してください。</p>
+          <Link to="/login" className="btn block lg">ログイン画面へ</Link>
         </div>
-      </div>
+      </AuthShell>
     );
   }
 
+  const strength = password.length === 0 ? 0 : password.length < 8 ? 1 : /[A-Za-z]/.test(password) && /\d/.test(password) && password.length >= 10 ? 3 : 2;
+
   return (
-    <div className="auth-page">
+    <AuthShell>
       <h1>新規登録</h1>
-      <p className="muted">メールアドレスとパスワードだけで、すぐに始められます。</p>
-      <form onSubmit={onSubmit} className="card">
-        {error && <div className="alert error">{error}</div>}
-        <GoogleButton next={next} />
-        <div className="divider">またはメールアドレスで</div>
+      <p className="lead">メールアドレスとパスワードだけで、すぐに始められます。</p>
+
+      <GoogleButton next={next} label="Google で登録" />
+      <div className="divider">またはメールアドレスで</div>
+
+      <form onSubmit={onSubmit}>
+        {error && <div className="alert error" style={{ marginBottom: 16 }}><XCircle />{error}</div>}
         <label className="field">
           <span>メールアドレス</span>
-          <input className="input" type="email" required autoComplete="email" placeholder="info@example.com"
-            value={email} onChange={(e) => setEmail(e.target.value)} />
+          <div className="input-icon">
+            <Mail />
+            <input className="input" type="email" required autoComplete="email" placeholder="you@example.com"
+              value={email} onChange={(e) => setEmail(e.target.value)} />
+          </div>
         </label>
         <label className="field">
-          <span>パスワード（8文字以上）</span>
-          <input className="input" type="password" required autoComplete="new-password" minLength={8}
-            value={password} onChange={(e) => setPassword(e.target.value)} />
+          <span>パスワード</span>
+          <div className="input-icon">
+            <Lock />
+            <input className="input" type="password" required autoComplete="new-password" minLength={8} placeholder="8文字以上"
+              value={password} onChange={(e) => setPassword(e.target.value)} />
+          </div>
+          <div className="row" style={{ gap: 4, marginTop: 8 }}>
+            {[1, 2, 3].map((i) => (
+              <div key={i} style={{ flex: 1, height: 4, borderRadius: 4, transition: 'background .2s',
+                background: strength >= i ? ['', 'var(--red)', 'var(--gold)', 'var(--green)'][strength] : 'var(--line)' }} />
+            ))}
+          </div>
         </label>
-        <label className="checkbox">
+        <label className="check">
           <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
-          利用規約・プライバシーポリシーに同意する
+          <span>利用規約・プライバシーポリシーに同意する</span>
         </label>
-        <button className="btn block" disabled={busy || !agree}>{busy ? '登録中…' : '登録してはじめる'}</button>
+        <button className="btn block lg" disabled={busy || !agree}>{busy ? <BtnSpinner /> : '登録してはじめる'}</button>
       </form>
-      <p className="center"><Link to={`/login?next=${encodeURIComponent(next)}`}>アカウントをお持ちの方はログイン</Link></p>
-    </div>
+
+      <p className="center muted" style={{ marginTop: 24 }}>
+        アカウントをお持ちの方は <Link to={`/login?next=${encodeURIComponent(next)}`}><strong>ログイン</strong></Link>
+      </p>
+    </AuthShell>
   );
 }

@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { Lock, Mail, QrCode, XCircle } from 'lucide-react';
 import { login } from '@/api/profile';
 import { useAuth } from '@/auth/AuthProvider';
+import { AuthShell } from '@/components/AuthShell';
 import { GoogleButton } from '@/components/GoogleButton';
+import { BtnSpinner } from '@/components/ui';
 import { useRallyConfig } from '@/hooks';
 import { errorMessage } from '@/lib/supabase';
-import { formatDate } from '@/lib/format';
 
 /** next= に安全な（同一サイト内の）パスだけ許可する */
 export function safeNext(next: string | null): string {
@@ -36,7 +38,7 @@ export function LoginPage() {
     } catch (err) {
       const msg = errorMessage(err);
       setError(msg.includes('Invalid login') ? 'メールアドレスまたはパスワードが正しくありません'
-        : msg.includes('Email not confirmed') ? 'メールアドレスの確認が完了していません。確認メールのリンクを開いてください'
+        : msg.includes('Email not confirmed') ? 'メールアドレスの確認が完了していません'
         : msg);
     } finally {
       setBusy(false);
@@ -44,41 +46,41 @@ export function LoginPage() {
   }
 
   return (
-    <div className="auth-page">
-      <img className="auth-cover" src={config?.cover_image_url || '/cover.png'} alt="" />
-      <h1 className="center">{config?.title ?? 'スタンプラリー'}</h1>
-      {config?.start_date && (
-        <p className="center muted">
-          開催期間：{formatDate(config.start_date)} 〜 {formatDate(config.end_date)}
-        </p>
-      )}
+    <AuthShell>
+      <h1>ようこそ</h1>
+      <p className="lead">{config?.title ?? 'スタンプラリー'}にログインして、スタンプを集めよう。</p>
+
       {next.startsWith('/scan') && (
-        <div className="alert info">スタンプを受け取るにはログインしてください</div>
+        <div className="alert info" style={{ marginBottom: 16 }}><QrCode />ログインするとスタンプを受け取れます</div>
       )}
 
-      <form onSubmit={onSubmit} className="card">
-        {error && <div className="alert error">{error}</div>}
-        <GoogleButton next={next} />
-        <div className="divider">またはメールアドレスで</div>
+      <GoogleButton next={next} />
+      <div className="divider">またはメールアドレスで</div>
+
+      <form onSubmit={onSubmit}>
+        {error && <div className="alert error" style={{ marginBottom: 16 }}><XCircle />{error}</div>}
         <label className="field">
           <span>メールアドレス</span>
-          <input className="input" type="email" autoComplete="email" required
-            value={email} onChange={(e) => setEmail(e.target.value)} />
+          <div className="input-icon">
+            <Mail />
+            <input className="input" type="email" autoComplete="email" required placeholder="you@example.com"
+              value={email} onChange={(e) => setEmail(e.target.value)} />
+          </div>
         </label>
         <label className="field">
-          <span>パスワード</span>
-          <input className="input" type="password" autoComplete="current-password" required
-            value={password} onChange={(e) => setPassword(e.target.value)} />
+          <span className="row between">パスワード <Link to="/forgot-password" className="small">お忘れの方</Link></span>
+          <div className="input-icon">
+            <Lock />
+            <input className="input" type="password" autoComplete="current-password" required
+              value={password} onChange={(e) => setPassword(e.target.value)} />
+          </div>
         </label>
-        <button className="btn block" disabled={busy}>{busy ? 'ログイン中…' : 'ログイン'}</button>
-        <p className="center" style={{ marginBottom: 0 }}>
-          <Link to="/forgot-password">パスワードを忘れた方</Link>
-        </p>
+        <button className="btn block lg" disabled={busy}>{busy ? <BtnSpinner /> : 'ログイン'}</button>
       </form>
 
-      <Link to={`/register?next=${encodeURIComponent(next)}`} className="btn secondary block">
-        はじめての方（新規登録）
-      </Link>
-    </div>
+      <p className="center muted" style={{ marginTop: 24 }}>
+        はじめての方は <Link to={`/register?next=${encodeURIComponent(next)}`}><strong>新規登録</strong></Link>
+      </p>
+    </AuthShell>
   );
 }

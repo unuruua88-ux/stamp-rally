@@ -1,10 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
+import {
+  Bell, ChevronRight, Gift, KeyRound, LayoutDashboard, LogOut, PackageCheck, Save,
+} from 'lucide-react';
 import { isShippingInfoComplete, updateMyProfile } from '@/api/profile';
 import { useAuth } from '@/auth/AuthProvider';
 import { ProfileFields, emptyProfileForm, type ProfileForm } from '@/components/ProfileFields';
 import { Loading } from '@/components/Loading';
+import { BtnSpinner, useConfirm, useToast } from '@/components/ui';
 import { errorMessage } from '@/lib/supabase';
 import type { Profile } from '@/lib/types';
 import { safeNext } from './LoginPage';
@@ -29,12 +33,13 @@ export function ProfilePage() {
   const { session, profile, isAdmin, signOut } = useAuth();
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const toast = useToast();
+  const confirm = useConfirm();
   const [params] = useSearchParams();
   const next = params.get('next');
 
   const [form, setForm] = useState<ProfileForm>(emptyProfileForm);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
     if (profile) setForm(toForm(profile));
@@ -42,10 +47,13 @@ export function ProfilePage() {
 
   if (!profile || !session) return <Loading />;
 
+  const meta = session.user.user_metadata as { avatar_url?: string; full_name?: string };
+  const displayName = [profile.last_name, profile.first_name].filter(Boolean).join(' ') || meta.full_name || 'ゲスト';
+  const complete = isShippingInfoComplete(profile);
+
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
-    setMessage(null);
     try {
       const updated = await updateMyProfile(session!.user.id, {
         ...form,
@@ -54,39 +62,63 @@ export function ProfilePage() {
         gender: form.gender || null,
       });
       qc.setQueryData(['profile', session!.user.id], updated);
+      toast.success('保存しました');
       if (next) navigate(safeNext(next), { replace: true });
-      else setMessage({ type: 'success', text: '保存しました' });
     } catch (err) {
-      setMessage({ type: 'error', text: errorMessage(err) });
+      toast.error(errorMessage(err));
     } finally {
       setBusy(false);
     }
   }
 
+  async function onLogout() {
+    if (await confirm({ title: 'ログアウトしますか？', confirmText: 'ログアウト', icon: LogOut })) await signOut();
+  }
+
   return (
     <div className="page">
-      <h1>マイページ</h1>
+      <div className="page-title"><h1>マイページ</h1></div>
 
-      <div className="card">
-        <div className="muted">ログイン中のメールアドレス</div>
-        <div><strong>{session.user.email}</strong></div>
-      </div>
+      <div className="profile-grid">
+        <aside className="stack-lg">
+          <div className="card">
+            <div className="profile-head">
+              <div className="avatar">{meta.avatar_url ? <img src={meta.avatar_url} alt="" referrerPolicy="no-referrer" /> : displayName.slice(0, 1)}</div>
+              <div className="grow">
+                <strong style={{ fontSize: '1.05rem' }}>{displayName}</strong>
+                <div className="muted small truncate">{session.user.email}</div>
+              </div>
+            </div>
+            <div className={`alert ${complete ? 'success' : 'gold'}`} style={{ marginTop: 16 }}>
+              {complete ? <PackageCheck /> : <Gift />}
+              {complete ? '送付先の登録が完了しています' : '賞品に応募するには送付先の登録が必要です'}
+            </div>
+          </div>
 
-      <form className="card" onSubmit={onSubmit}>
-        <h2>賞品の送付先</h2>
-        {!isShippingInfoComplete(profile) && (
-          <div className="alert info">賞品に応募するには、お名前・電話番号・住所の登録が必要です。</div>
-        )}
-        {message && <div className={`alert ${message.type}`}>{message.text}</div>}
-        <ProfileFields value={form} onChange={setForm} />
-        <button className="btn block" disabled={busy}>{busy ? '保存中…' : next ? '保存して戻る' : '保存する'}</button>
-      </form>
+          <div className="card pad-0">
+            <ul className="menu-list">
+              <li><Link to="/notices"><Bell />お知らせ<ChevronRight className="chev" /></Link></li>
+              <li><Link to="/forgot-password"><KeyRound />パスワードを変更<ChevronRight className="chev" /></Link></li>
+              {isAdmin && <li><Link to="/admin"><LayoutDashboard />管理画面<ChevronRight className="chev" /></Link></li>}
+              <li><button className="danger" onClick={onLogout}><LogOut />ログアウト</button></li>
+            </ul>
+          </div>
+        </aside>
 
-      <div className="card stack">
-        <Link to="/notices" className="btn secondary block">お知らせ</Link>
-        <Link to="/forgot-password" className="btn secondary block">パスワードを変更</Link>
-        {isAdmin && <Link to="/admin" className="btn secondary block">管理画面へ</Link>}
-        <button className="btn secondary block" onClick={signOut}>ログアウト</button>
+        <form className="card" onSubmit={onSubmit}>
+          <div className="card-head">
+            <div>
+              <h2>賞品の送付先</h2>
+              <p className="muted small" style={{ marginTop: 2 }}>当選した賞品のお届けにのみ使用します</p>
+            </div>
+          </div>
+          <ProfileFields value={form} onChange={setForm} />
+          <div className="sticky-actions">
+            <button className="btn lg grow" disabled={busy}>
+              {busy ? <BtnSpinner /> : <><Save />{next ? '保存して戻る' : '保存する'}</>}
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   );

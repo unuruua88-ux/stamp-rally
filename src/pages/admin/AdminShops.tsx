@@ -1,49 +1,71 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { QRCodeSVG } from 'qrcode.react';
+import { QRCodeCanvas } from 'qrcode.react';
+import {
+  ArrowLeft, Download, Eye, EyeOff, Link2, Pencil, Plus, Printer, QrCode, RefreshCw, Save, Search, Store, Trash2, X,
+} from 'lucide-react';
 import {
   createShop, deleteShop, fetchAllShopCodes, fetchShop, fetchShops, rotateShopCode, updateShop, type ShopInput,
 } from '@/api/shops';
 import { ImageUpload } from '@/components/ImageUpload';
 import { ErrorBox, Loading } from '@/components/Loading';
+import { BtnSpinner, EmptyState, Skeleton, Switch, useConfirm, useToast } from '@/components/ui';
 import { stampQrUrl } from '@/lib/format';
 import { errorMessage } from '@/lib/supabase';
 import { keys } from '@/hooks';
+import { AdminHeader } from './AdminLayout';
 
 // ---------------------------------------------------------------- 一覧
 export function AdminShops() {
   const { data, isLoading, error } = useQuery({ queryKey: keys.shops, queryFn: fetchShops });
+  const [q, setQ] = useState('');
+  const rows = (data ?? []).filter((s) => !q || `${s.name} ${s.address ?? ''}`.toLowerCase().includes(q.toLowerCase()));
 
   return (
     <>
-      <div className="row between">
-        <h1>店舗・QRコード</h1>
-        <div className="row">
-          <Link to="/admin/shops/qr" className="btn secondary small">QRコード一覧（印刷）</Link>
-          <Link to="/admin/shops/new" className="btn small">＋ 店舗を追加</Link>
-        </div>
+      <AdminHeader title="店舗" sub={`${data?.length ?? 0}店舗が登録されています`}>
+        <Link to="/admin/shops/qr" className="btn secondary sm"><QrCode />QRコード</Link>
+        <Link to="/admin/shops/new" className="btn sm"><Plus />店舗を追加</Link>
+      </AdminHeader>
+
+      <div className="toolbar">
+        <div className="input-icon"><Search /><input className="input" placeholder="店名・住所で検索" value={q} onChange={(e) => setQ(e.target.value)} /></div>
       </div>
-      {isLoading ? <Loading /> : error ? <ErrorBox error={error} /> : (
-        <div className="card table-wrap">
-          {data!.length === 0 && <p className="muted center">まだ店舗がありません</p>}
-          {data!.length > 0 && (
-            <table className="table">
-              <thead><tr><th>No.</th><th></th><th>店舗名</th><th>住所</th><th>状態</th><th></th></tr></thead>
-              <tbody>
-                {data!.map((s) => (
-                  <tr key={s.id}>
-                    <td>{s.stamp_number}</td>
-                    <td>{s.image_url ? <img src={s.image_url} alt="" className="thumb" style={{ width: 40, height: 40 }} /> : null}</td>
-                    <td><strong>{s.name}</strong></td>
-                    <td className="muted">{s.address}</td>
-                    <td>{s.active ? <span className="badge success">公開</span> : <span className="badge">非公開</span>}</td>
-                    <td><Link to={`/admin/shops/${s.id}`} className="btn secondary small">編集</Link></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
+
+      {error ? <ErrorBox error={error} /> : (
+        <div className="card pad-0">
+          {isLoading ? <div style={{ padding: 18 }} className="stack">{[0, 1, 2].map((i) => <Skeleton key={i} h={52} />)}</div>
+            : rows.length === 0 ? (
+              <EmptyState icon={Store} title="店舗がありません" text="最初の店舗を追加しましょう">
+                <Link to="/admin/shops/new" className="btn sm"><Plus />店舗を追加</Link>
+              </EmptyState>
+            ) : (
+              <div className="table-wrap">
+                <table className="table stackable">
+                  <thead><tr><th>No.</th><th>店舗</th><th>住所</th><th>状態</th><th /></tr></thead>
+                  <tbody>
+                    {rows.map((s) => (
+                      <tr key={s.id}>
+                        <td data-label="No."><strong>{s.stamp_number}</strong></td>
+                        <td data-label="">
+                          <div className="row" style={{ gap: 12 }}>
+                            {s.image_url ? <img src={s.image_url} alt="" className="thumb" style={{ width: 44, height: 44 }} />
+                              : <div className="thumb" style={{ width: 44, height: 44, display: 'grid', placeItems: 'center', color: 'var(--ink-3)' }}><Store size={20} /></div>}
+                            <strong>{s.name}</strong>
+                          </div>
+                        </td>
+                        <td data-label="住所" className="muted">{s.address || '—'}</td>
+                        <td data-label="状態">{s.active ? <span className="badge green"><Eye />公開</span> : <span className="badge"><EyeOff />非公開</span>}</td>
+                        <td data-label="" className="actions-cell">
+                          <Link to={`/admin/shops/${s.id}`} className="btn secondary sm"><Pencil />編集</Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
         </div>
       )}
     </>
@@ -62,11 +84,12 @@ export function AdminShopForm() {
   const isNew = !id;
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const toast = useToast();
+  const confirm = useConfirm();
   const [form, setForm] = useState<ShopInput>(emptyShop);
-  const [error, setError] = useState('');
 
   const existing = useQuery({ queryKey: ['shop', id], queryFn: () => fetchShop(id!), enabled: !isNew });
-  const shopsCount = useQuery({ queryKey: keys.shops, queryFn: fetchShops, enabled: isNew });
+  const allShops = useQuery({ queryKey: keys.shops, queryFn: fetchShops, enabled: isNew });
 
   useEffect(() => {
     if (existing.data) {
@@ -78,161 +101,194 @@ export function AdminShopForm() {
 
   useEffect(() => {
     // 新規なら次のスタンプ番号を自動で入れる
-    if (isNew && shopsCount.data) {
-      setForm((f) => ({ ...f, stamp_number: Math.max(0, ...shopsCount.data.map((s) => s.stamp_number)) + 1 }));
+    if (isNew && allShops.data) {
+      setForm((f) => ({ ...f, stamp_number: Math.max(0, ...allShops.data.map((s) => s.stamp_number)) + 1 }));
     }
-  }, [isNew, shopsCount.data]);
+  }, [isNew, allShops.data]);
 
+  const done = (msg: string) => {
+    toast.success(msg);
+    qc.invalidateQueries({ queryKey: keys.shops });
+    qc.invalidateQueries({ queryKey: ['shop', id] });
+    navigate('/admin/shops');
+  };
   const save = useMutation({
     mutationFn: () => (isNew ? createShop(form) : updateShop(id!, form)),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: keys.shops });
-      navigate('/admin/shops');
-    },
-    onError: (e) => setError(errorMessage(e)),
+    onSuccess: () => done(isNew ? '店舗を追加しました' : '保存しました'),
+    onError: (e) => toast.error(errorMessage(e)),
   });
-
   const remove = useMutation({
     mutationFn: () => deleteShop(id!),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: keys.shops });
-      navigate('/admin/shops');
-    },
-    onError: (e) => setError(errorMessage(e)),
+    onSuccess: () => done('店舗を削除しました'),
+    onError: (e) => toast.error(errorMessage(e)),
   });
 
   if (!isNew && existing.isLoading) return <Loading />;
 
   const set = <K extends keyof ShopInput>(k: K, v: ShopInput[K]) => setForm((f) => ({ ...f, [k]: v }));
-  const text = (k: keyof ShopInput, label: string, opts: { required?: boolean; full?: boolean; type?: string } = {}) => (
+  const text = (k: keyof ShopInput, label: string, opts: { required?: boolean; full?: boolean; type?: string; placeholder?: string } = {}) => (
     <label className={`field${opts.full ? ' full' : ''}`}>
       <span>{label}{opts.required && <em className="req">*</em>}</span>
-      <input className="input" type={opts.type ?? 'text'} required={opts.required}
-        value={(form[k] as string | number | null) ?? ''}
-        onChange={(e) => set(k, e.target.value as never)} />
+      <input className="input" type={opts.type ?? 'text'} required={opts.required} placeholder={opts.placeholder}
+        value={(form[k] as string | number | null) ?? ''} onChange={(e) => set(k, e.target.value as never)} />
     </label>
   );
 
+  async function onDelete() {
+    const ok = await confirm({
+      title: 'この店舗を削除しますか？', body: 'この店舗で押されたスタンプもすべて削除されます。この操作は取り消せません。',
+      confirmText: '削除する', danger: true, icon: Trash2,
+    });
+    if (ok) remove.mutate();
+  }
+
   function onSubmit(e: FormEvent) {
     e.preventDefault();
-    setError('');
     save.mutate();
   }
 
   return (
     <>
-      <h1>{isNew ? '店舗を追加' : '店舗を編集'}</h1>
-      <form className="card" onSubmit={onSubmit}>
-        {error && <div className="alert error">{error}</div>}
-        <div className="form-grid">
-          {text('name', '店舗名', { required: true })}
-          <label className="field">
-            <span>スタンプ番号（表示順）</span>
-            <input className="input" type="number" value={form.stamp_number}
-              onChange={(e) => set('stamp_number', Number(e.target.value))} />
-          </label>
-          <label className="field full">
-            <span>紹介文</span>
-            <textarea className="input" value={form.description ?? ''} onChange={(e) => set('description', e.target.value)} />
-          </label>
-          {text('postal_code', '郵便番号')}
-          {text('address', '住所')}
-          {text('phone', '電話番号')}
-          {text('email', 'メールアドレス', { type: 'email' })}
-          {text('opening_hours', '営業時間')}
-          {text('regular_holiday', '定休日')}
-          {text('google_map_url', 'Google マップ URL', { full: true })}
-          <label className="field">
-            <span>緯度</span>
-            <input className="input" type="number" step="any" value={form.latitude ?? ''}
-              onChange={(e) => set('latitude', e.target.value === '' ? null : Number(e.target.value))} />
-          </label>
-          <label className="field">
-            <span>経度</span>
-            <input className="input" type="number" step="any" value={form.longitude ?? ''}
-              onChange={(e) => set('longitude', e.target.value === '' ? null : Number(e.target.value))} />
-          </label>
-          {text('stamp_message', 'スタンプ獲得時のメッセージ（空ならラリー共通）', { full: true })}
-          <ImageUpload label="店舗画像" folder="shops" value={form.image_url} onChange={(v) => set('image_url', v)} />
-          <ImageUpload label="スタンプ画像（丸く表示）" folder="stamps" value={form.stamp_image_url} onChange={(v) => set('stamp_image_url', v)} />
+      <Link to="/admin/shops" className="back-link"><ArrowLeft />店舗一覧</Link>
+      <AdminHeader title={isNew ? '店舗を追加' : form.name || '店舗を編集'} />
 
-          <div className="field full">
-            <span>SNS・Web リンク</span>
+      <form className="card" onSubmit={onSubmit}>
+        <section className="form-section">
+          <div className="sec-title"><h3>基本情報</h3><p>ユーザーの店舗一覧・詳細に表示されます。</p></div>
+          <div className="form-grid">
+            {text('name', '店舗名', { required: true })}
+            <label className="field">
+              <span>スタンプ番号<span className="hint" style={{ display: 'inline', marginLeft: 6 }}>表示順</span></span>
+              <input className="input" type="number" min={0} value={form.stamp_number} onChange={(e) => set('stamp_number', Number(e.target.value))} />
+            </label>
+            <label className="field full">
+              <span>紹介文</span>
+              <textarea className="input" value={form.description ?? ''} onChange={(e) => set('description', e.target.value)} />
+            </label>
+            <ImageUpload label="店舗画像" folder="shops" value={form.image_url} onChange={(v) => set('image_url', v)} />
+            <ImageUpload label="スタンプ画像（丸く表示されます）" folder="stamps" value={form.stamp_image_url} onChange={(v) => set('stamp_image_url', v)} />
+          </div>
+        </section>
+
+        <section className="form-section">
+          <div className="sec-title"><h3>店舗情報</h3><p>住所や営業時間など。</p></div>
+          <div className="form-grid">
+            {text('postal_code', '郵便番号', { placeholder: '111-0032' })}
+            {text('address', '住所')}
+            {text('opening_hours', '営業時間', { placeholder: '10:00〜20:00' })}
+            {text('regular_holiday', '定休日', { placeholder: '水曜日' })}
+            {text('phone', '電話番号')}
+            {text('email', 'メールアドレス', { type: 'email' })}
+            {text('google_map_url', 'Google マップ URL', { full: true, placeholder: '空欄なら住所で検索します' })}
+          </div>
+        </section>
+
+        <section className="form-section">
+          <div className="sec-title"><h3>リンク</h3><p>SNS や公式サイトへのリンク。</p></div>
+          <div>
             {form.links.map((l, i) => (
-              <div key={i} className="row" style={{ marginBottom: 6 }}>
-                <input className="input" placeholder="表示名（例：Instagram）" value={l.label} style={{ maxWidth: 180 }}
+              <div key={i} className="row" style={{ marginBottom: 8 }}>
+                <input className="input" placeholder="表示名" value={l.label} style={{ maxWidth: 160 }}
                   onChange={(e) => set('links', form.links.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} />
                 <input className="input" placeholder="https://..." value={l.url}
                   onChange={(e) => set('links', form.links.map((x, j) => (j === i ? { ...x, url: e.target.value } : x)))} />
-                <button type="button" className="btn link" onClick={() => set('links', form.links.filter((_, j) => j !== i))}>削除</button>
+                <button type="button" className="icon-btn" aria-label="削除" onClick={() => set('links', form.links.filter((_, j) => j !== i))}><X /></button>
               </div>
             ))}
-            <button type="button" className="btn secondary small" onClick={() => set('links', [...form.links, { label: '', url: '' }])}>
-              ＋ リンクを追加
-            </button>
+            <button type="button" className="btn soft sm" onClick={() => set('links', [...form.links, { label: '', url: '' }])}><Link2 />リンクを追加</button>
           </div>
+        </section>
 
-          <label className="checkbox full">
-            <input type="checkbox" checked={form.active} onChange={(e) => set('active', e.target.checked)} />
-            公開する（非公開の店舗ではスタンプを取得できません）
-          </label>
-        </div>
-        <div className="row">
-          <button className="btn" disabled={save.isPending}>{save.isPending ? '保存中…' : '保存'}</button>
-          <Link to="/admin/shops" className="btn secondary">キャンセル</Link>
-          {!isNew && (
-            <button type="button" className="btn danger" style={{ marginLeft: 'auto' }} disabled={remove.isPending}
-              onClick={() => window.confirm('この店舗を削除しますか？\nこの店舗で押されたスタンプもすべて削除されます。') && remove.mutate()}>
-              削除
-            </button>
-          )}
+        <section className="form-section">
+          <div className="sec-title"><h3>スタンプ設定</h3></div>
+          <div>
+            {text('stamp_message', 'スタンプ獲得時のメッセージ', { full: true, placeholder: '空欄ならラリー共通のメッセージ' })}
+            <Switch checked={form.active} onChange={(v) => set('active', v)} label="公開する" hint="非公開の店舗は一覧に表示されず、スタンプも取得できません" />
+          </div>
+        </section>
+
+        <div className="sticky-actions">
+          <button className="btn" disabled={save.isPending}>{save.isPending ? <BtnSpinner /> : <><Save />保存</>}</button>
+          <Link to="/admin/shops" className="btn ghost">キャンセル</Link>
+          <div className="grow" />
+          {!isNew && <button type="button" className="btn ghost" style={{ color: 'var(--red)' }} disabled={remove.isPending} onClick={onDelete}><Trash2 />削除</button>}
         </div>
       </form>
     </>
   );
 }
 
-// ---------------------------------------------------------------- QR 一覧（印刷用）
+// ---------------------------------------------------------------- QR 一覧（印刷・ダウンロード）
 export function AdminShopQr() {
   const qc = useQueryClient();
+  const toast = useToast();
+  const confirm = useConfirm();
   const shops = useQuery({ queryKey: keys.shops, queryFn: fetchShops });
   const codes = useQuery({ queryKey: ['shop_codes'], queryFn: fetchAllShopCodes });
 
   const rotate = useMutation({
     mutationFn: rotateShopCode,
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['shop_codes'] }),
+    onSuccess: () => { toast.success('QRコードを再発行しました'); qc.invalidateQueries({ queryKey: ['shop_codes'] }); },
+    onError: (e) => toast.error(errorMessage(e)),
   });
 
   if (shops.isLoading || codes.isLoading) return <Loading />;
-  const error = shops.error || codes.error || rotate.error;
+  const error = shops.error || codes.error;
+
+  async function onRotate(id: string, name: string) {
+    const ok = await confirm({
+      title: `「${name}」のQRを再発行しますか？`, body: '印刷済みの古いQRコードは使えなくなります。',
+      confirmText: '再発行', danger: true, icon: RefreshCw,
+    });
+    if (ok) rotate.mutate(id);
+  }
 
   return (
     <>
-      <div className="row between no-print">
-        <h1>QRコード一覧</h1>
-        <button className="btn small" onClick={() => window.print()}>🖨 印刷</button>
-      </div>
-      <p className="muted no-print">
-        各店舗にこの QR コードを掲示してください。スマホの標準カメラで読み取ると、そのままスタンプが押されます。<br />
-        「コード再発行」を押すと、以前に印刷した QR は使えなくなります。
-      </p>
+      <AdminHeader title="QRコード" sub="各店舗に掲示してください。スマホの標準カメラで読み取るとスタンプが押されます。">
+        <button className="btn sm no-print" onClick={() => window.print()}><Printer />すべて印刷</button>
+      </AdminHeader>
       {error && <ErrorBox error={error} />}
-      <div className="qr-sheet">
-        {shops.data!.map((shop) => {
-          const code = codes.data?.[shop.id];
-          return (
-            <div key={shop.id} className="qr-card">
-              <h3>{shop.name}</h3>
-              {code ? <QRCodeSVG value={stampQrUrl(shop.id, code)} size={200} level="M" marginSize={2} /> : <p className="muted">コードなし</p>}
-              <div className="muted">No.{shop.stamp_number}{!shop.active && '（非公開）'}</div>
-              <button className="btn link no-print" disabled={rotate.isPending}
-                onClick={() => window.confirm(`「${shop.name}」のQRコードを再発行しますか？\n印刷済みのQRは使えなくなります。`) && rotate.mutate(shop.id)}>
-                コード再発行
-              </button>
-            </div>
-          );
-        })}
-      </div>
+      {shops.data!.length === 0 ? (
+        <div className="card"><EmptyState icon={QrCode} title="店舗がありません"><Link to="/admin/shops/new" className="btn sm"><Plus />店舗を追加</Link></EmptyState></div>
+      ) : (
+        <div className="qr-sheet">
+          {shops.data!.map((shop) => (
+            <QrCard key={shop.id} name={shop.name} no={shop.stamp_number} active={shop.active}
+              url={codes.data?.[shop.id] ? stampQrUrl(shop.id, codes.data[shop.id]) : null}
+              busy={rotate.isPending} onRotate={() => onRotate(shop.id, shop.name)} />
+          ))}
+        </div>
+      )}
     </>
+  );
+}
+
+function QrCard({ name, no, active, url, busy, onRotate }: {
+  name: string; no: number; active: boolean; url: string | null; busy: boolean; onRotate: () => void;
+}) {
+  const ref = useRef<HTMLCanvasElement>(null);
+
+  function download() {
+    const canvas = ref.current;
+    if (!canvas) return;
+    const a = document.createElement('a');
+    a.href = canvas.toDataURL('image/png');
+    a.download = `qr_${String(no).padStart(2, '0')}_${name}.png`;
+    a.click();
+  }
+
+  return (
+    <div className="qr-card">
+      {url ? (
+        <div className="qr-box"><QRCodeCanvas ref={ref} value={url} size={720} level="M" marginSize={2} /></div>
+      ) : <p className="muted">コードがありません</p>}
+      <h3>{name}</h3>
+      <div className="muted small">No.{no}{!active && ' · 非公開'}</div>
+      <div className="qr-actions no-print">
+        <button className="btn secondary sm" onClick={download} disabled={!url}><Download />PNG</button>
+        <button className="btn ghost sm" onClick={onRotate} disabled={busy}><RefreshCw />再発行</button>
+      </div>
+    </div>
   );
 }

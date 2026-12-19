@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Html5Qrcode } from 'html5-qrcode';
+import { Camera, CameraOff, ScanLine, X, XCircle } from 'lucide-react';
 import { collectStamp } from '@/api/rally';
 import { useAuth } from '@/auth/AuthProvider';
 import { StampCelebration } from '@/components/StampCelebration';
+import { BtnSpinner } from '@/components/ui';
 import { keys } from '@/hooks';
 import { errorMessage } from '@/lib/supabase';
 import type { CollectStampResult } from '@/lib/types';
@@ -12,7 +14,7 @@ import type { CollectStampResult } from '@/lib/types';
 /**
  * QR 読み取り画面。2通りの入り方がある:
  *  1) スマホの標準カメラで QR を読む → /scan?c=STAMPCODE:... が開き、自動でスタンプ
- *  2) アプリ内のこの画面でカメラを使って読む
+ *  2) この画面でカメラを起動して読む
  */
 export function ScanPage() {
   const [params, setParams] = useSearchParams();
@@ -47,35 +49,62 @@ export function ScanPage() {
   function onDetected(text: string) {
     setScanning(false);
     setError('');
+    navigator.vibrate?.(30);
     collect.mutate(text);
   }
 
   return (
-    <div className="page">
-      <h1>QRコード読み取り</h1>
+    <div className="page page-narrow">
+      <div className="page-title center">
+        <h1>QRコードを読み取る</h1>
+        <p>お店に掲示されているQRコードを枠の中に写してください</p>
+      </div>
 
-      {error && <div className="alert error">{error}</div>}
-      {collect.isPending && <div className="alert info">スタンプを確認しています…</div>}
-
-      {scanning ? (
-        <>
-          <QrScanner onDetected={onDetected} onError={(m) => { setError(m); setScanning(false); }} />
-          <button className="btn secondary block" style={{ marginTop: 12 }} onClick={() => setScanning(false)}>
-            キャンセル
-          </button>
-        </>
-      ) : (
-        <div className="card center">
-          <div style={{ fontSize: '4rem' }}>📷</div>
-          <p>お店に置いてあるQRコードを読み取ると<br />スタンプがもらえます。</p>
-          <button className="btn block" disabled={collect.isPending} onClick={() => { setError(''); setScanning(true); }}>
-            カメラを起動する
-          </button>
-          <p className="muted" style={{ marginBottom: 0 }}>スマートフォンの標準カメラで読み取ることもできます。</p>
+      {error && (
+        <div className="alert error" style={{ marginBottom: 16 }}>
+          <XCircle /><span className="grow">{error}</span>
+          <button className="icon-btn" style={{ width: 28, height: 28, margin: -4 }} onClick={() => setError('')} aria-label="閉じる"><X size={16} /></button>
         </div>
       )}
 
-      {result && <StampCelebration result={result} onClose={() => navigate('/')} />}
+      <div className="scan-stage">
+        {scanning ? (
+          <>
+            <QrScanner onDetected={onDetected} onError={(m) => { setError(m); setScanning(false); }} />
+            <div className="scan-frame"><span /><span /><span /><span /><div className="scan-line" /></div>
+            <div className="scan-hint">読み取り中…</div>
+          </>
+        ) : (
+          <div className="scan-idle">
+            <div className="big-icon">{collect.isPending ? <BtnSpinner /> : <ScanLine />}</div>
+            {collect.isPending ? <p>スタンプを確認しています…</p> : (
+              <>
+                <p style={{ opacity: 0.8, fontSize: '0.9rem' }}>カメラを使ってQRコードを読み取ります</p>
+                <button className="btn lg" onClick={() => { setError(''); setScanning(true); }}>
+                  <Camera />カメラを起動
+                </button>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+
+      {scanning && (
+        <button className="btn secondary block" style={{ marginTop: 16 }} onClick={() => setScanning(false)}>
+          <CameraOff />カメラを停止
+        </button>
+      )}
+
+      <div className="steps">
+        <div className="step"><span className="num">1</span><span className="small">参加店舗に行く</span></div>
+        <div className="step"><span className="num">2</span><span className="small">店頭のQRコードを読み取る</span></div>
+        <div className="step"><span className="num">3</span><span className="small">スタンプを集めて賞品に応募</span></div>
+      </div>
+      <p className="muted center small" style={{ marginTop: 16 }}>スマートフォンの標準カメラアプリで読み取ることもできます</p>
+
+      {result && (
+        <StampCelebration result={result} onClose={() => navigate('/', { state: { justGot: result.shop_id } })} />
+      )}
     </div>
   );
 }
@@ -92,7 +121,7 @@ function QrScanner({ onDetected, onError }: { onDetected: (text: string) => void
     const started = scanner
       .start(
         { facingMode: 'environment' },
-        { fps: 10, qrbox: { width: 240, height: 240 } },
+        { fps: 12, qrbox: (w, h) => { const s = Math.floor(Math.min(w, h) * 0.68); return { width: s, height: s }; } },
         (text) => {
           if (done) return;
           done = true;
@@ -109,5 +138,5 @@ function QrScanner({ onDetected, onError }: { onDetected: (text: string) => void
     };
   }, []);
 
-  return <div id={elementId} className="scanner" />;
+  return <div id={elementId} />;
 }

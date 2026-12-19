@@ -1,6 +1,9 @@
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { ArrowLeft, BellOff, ChevronRight, Megaphone } from 'lucide-react';
 import { useNotices } from '@/hooks';
-import { ErrorBox, Loading } from '@/components/Loading';
+import { ErrorBox } from '@/components/Loading';
+import { EmptyState, Skeleton } from '@/components/ui';
 import { formatDate } from '@/lib/format';
 import type { Notice } from '@/lib/types';
 
@@ -12,29 +15,43 @@ function isLive(n: Notice): boolean {
 
 export function NoticesPage() {
   const { data, isLoading, error } = useNotices();
+  const [cat, setCat] = useState('すべて');
 
-  if (isLoading) return <Loading />;
   if (error) return <div className="page"><ErrorBox error={error} /></div>;
-  const notices = (data ?? []).filter(isLive);
+  const live = (data ?? []).filter(isLive);
+  const cats = ['すべて', ...Array.from(new Set(live.map((n) => n.category)))];
+  const notices = live.filter((n) => cat === 'すべて' || n.category === cat);
 
   return (
-    <div className="page">
-      <h1>お知らせ</h1>
-      <div className="card">
-        {notices.length === 0 && <p className="muted center">お知らせはありません</p>}
-        <ul className="list">
-          {notices.map((n) => (
-            <li key={n.id}>
-              <Link to={`/notices/${n.id}`} className="list-item">
-                {n.thumbnail_url && <img src={n.thumbnail_url} alt="" className="thumb" />}
-                <div className="grow">
-                  <div className="row"><span className="badge primary">{n.category}</span><span className="muted">{formatDate(n.publish_at)}</span></div>
-                  <div style={{ marginTop: 4 }}><strong>{n.title}</strong></div>
-                </div>
-              </Link>
-            </li>
-          ))}
-        </ul>
+    <div className="page page-narrow">
+      <div className="page-title"><h1>お知らせ</h1></div>
+      {cats.length > 2 && (
+        <div className="chips" style={{ marginBottom: 16 }}>
+          {cats.map((c) => <button key={c} className={`chip${cat === c ? ' active' : ''}`} onClick={() => setCat(c)}>{c}</button>)}
+        </div>
+      )}
+      <div className="card pad-0">
+        {isLoading ? (
+          <div style={{ padding: 18 }} className="stack">{[0, 1, 2].map((i) => <Skeleton key={i} h={56} />)}</div>
+        ) : notices.length === 0 ? (
+          <EmptyState icon={BellOff} title="お知らせはありません" />
+        ) : (
+          <ul className="list-card">
+            {notices.map((n) => (
+              <li key={n.id}>
+                <Link to={`/notices/${n.id}`} className="list-row">
+                  {n.thumbnail_url ? <img src={n.thumbnail_url} alt="" className="thumb" />
+                    : <div className="thumb" style={{ display: 'grid', placeItems: 'center', color: 'var(--brand)', background: 'var(--brand-50)' }}><Megaphone size={24} /></div>}
+                  <div className="grow">
+                    <div className="row"><span className="badge brand">{n.category}</span><span className="muted small">{formatDate(n.publish_at)}</span></div>
+                    <div style={{ marginTop: 6, fontWeight: 700 }}>{n.title}</div>
+                  </div>
+                  <ChevronRight className="chev" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </div>
   );
@@ -44,20 +61,24 @@ export function NoticeDetailPage() {
   const { id } = useParams();
   const { data: notices, isLoading } = useNotices();
 
-  if (isLoading) return <Loading />;
+  if (isLoading) return <div className="page"><Skeleton h={300} r={16} /></div>;
   const notice = notices?.find((n) => n.id === id);
-  if (!notice) return <div className="page"><div className="alert error">お知らせが見つかりません</div></div>;
+  if (!notice) {
+    return <div className="page"><div className="card"><EmptyState icon={BellOff} title="お知らせが見つかりません" /></div></div>;
+  }
 
   return (
     <div className="page">
-      <div className="card">
-        <div className="row"><span className="badge primary">{notice.category}</span><span className="muted">{formatDate(notice.publish_at)}</span></div>
-        <h1 style={{ marginTop: 10 }}>{notice.title}</h1>
-        {notice.thumbnail_url && <img src={notice.thumbnail_url} alt="" style={{ borderRadius: 10, marginBottom: 12 }} />}
-        {/* 本文はプレーンテキストとして表示（HTML は解釈しない） */}
-        <p style={{ whiteSpace: 'pre-line' }}>{notice.body}</p>
-      </div>
-      <Link to="/notices" className="btn link">← お知らせ一覧へ</Link>
+      <article className="article">
+        <Link to="/notices" className="back-link"><ArrowLeft />お知らせ一覧</Link>
+        <div className="card">
+          <div className="row"><span className="badge brand">{notice.category}</span><span className="muted small">{formatDate(notice.publish_at)}</span></div>
+          <h1 style={{ margin: '12px 0 16px' }}>{notice.title}</h1>
+          {notice.thumbnail_url && <img src={notice.thumbnail_url} alt="" style={{ borderRadius: 14, marginBottom: 18, width: '100%' }} />}
+          {/* 本文はプレーンテキストとして表示（HTML は解釈しない） */}
+          <div className="body-text">{notice.body}</div>
+        </div>
+      </article>
     </div>
   );
 }
