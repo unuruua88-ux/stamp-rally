@@ -72,5 +72,7 @@ src/
 
 ## Деплой
 
-- **Frontend:** `main` салбар руу push хийхэд Netlify автоматаар build хийж https://stamp-rally-jp.netlify.app руу гаргана.
+- **Frontend:** `main` салбар руу push хийхэд Cloudflare Workers автоматаар build хийж https://stamp-rally.superstamp.workers.dev руу гаргана.
+  Build-д хэрэглэх Supabase-ийн нийтийн утгууд `.env.production`-д байна (`service_role`-г энд хэзээ ч бүү бич).
+  Хуучин Netlify сайт (https://stamp-rally-jp.netlify.app) түр зэрэгцэн ажиллаж байгаа.
 - **DB өөрчлөлт:** `supabase/migrations/`-д шинэ файл нэмээд `npx supabase db push --remote`.
