@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Html5Qrcode } from 'html5-qrcode';
-import { Camera, CameraOff, ScanLine, X, XCircle } from 'lucide-react';
+import { Camera, CameraOff, MapPin, ScanLine, X, XCircle } from 'lucide-react';
 import { collectStamp } from '@/api/rally';
 import { useAuth } from '@/auth/AuthProvider';
 import { StampCelebration } from '@/components/StampCelebration';
 import { BtnSpinner } from '@/components/ui';
 import { keys } from '@/hooks';
+import { getDeviceLocation, isLocationGranted, LocationError } from '@/lib/geolocation';
 import { errorMessage } from '@/lib/supabase';
 import type { CollectStampResult } from '@/lib/types';
 
@@ -15,7 +16,22 @@ import type { CollectStampResult } from '@/lib/types';
  * QR 読み取り画面。2通りの入り方がある:
  *  1) スマホの標準カメラで QR を読む → /scan?c=STAMPCODE:... が開き、自動でスタンプ
  *  2) この画面でカメラを起動して読む
+ *
+ * 位置情報は、サーバーが必要と答えたとき（hint = LOCATION_REQUIRED）だけ使う。
+ * 未許可なら、理由を説明してからボタンで許可を求める。
  */
+const hintOf = (e: unknown) => String((e as { hint?: string | null } | null)?.hint ?? '');
+
+async function collectWithLocation({ code, locate }: { code: string; locate: boolean }) {
+  if (locate) return collectStamp(code, await getDeviceLocation());
+  try {
+    return await collectStamp(code);
+  } catch (e) {
+    if (hintOf(e) === 'LOCATION_REQUIRED' && (await isLocationGranted())) return collectStamp(code, await getDeviceLocation());
+    throw e;
+  }
+}
+
 export function ScanPage() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
@@ -25,14 +41,20 @@ export function ScanPage() {
   const [result, setResult] = useState<CollectStampResult | null>(null);
   const [error, setError] = useState('');
   const [scanning, setScanning] = useState(false);
+  const [locationCode, setLocationCode] = useState<string | null>(null); // 位置確認待ちのコード
 
   const collect = useMutation({
-    mutationFn: collectStamp,
+    mutationFn: collectWithLocation,
     onSuccess: (res) => {
+      setLocationCode(null);
       setResult(res);
       qc.invalidateQueries({ queryKey: keys.myCards(uid) });
     },
-    onError: (e) => setError(errorMessage(e)),
+    onError: (e, { code }) => {
+      const hint = hintOf(e);
+      setLocationCode(e instanceof LocationError || hint.startsWith('LOCATION_') ? code : null);
+      setError(hint === 'LOCATION_REQUIRED' ? '' : errorMessage(e)); // 必要なだけならエラーではなく案内を出す
+    },
   });
 
   // 1) URL から来た場合
@@ -42,7 +64,7 @@ export function ScanPage() {
     if (codeFromUrl && !handledUrl.current) {
       handledUrl.current = true;
       setParams({}, { replace: true }); // リロードで二重送信しないよう消す
-      collect.mutate(codeFromUrl);
+      collect.mutate({ code: codeFromUrl, locate: false });
     }
   }, [codeFromUrl, collect, setParams]);
 
@@ -50,7 +72,7 @@ export function ScanPage() {
     setScanning(false);
     setError('');
     navigator.vibrate?.(30);
-    collect.mutate(text);
+    collect.mutate({ code: text, locate: false });
   }
 
   return (
@@ -67,7 +89,22 @@ export function ScanPage() {
         </div>
       )}
 
-      <div className="scan-stage">
+      {locationCode && (
+        <div className="card center" style={{ marginBottom: 16 }}>
+          <h2>お店にいることを確認します</h2>
+          <p className="muted small" style={{ margin: '8px 0 16px' }}>
+            スタンプはお店の近くでのみ取得できます。位置情報は距離の確認だけに使い、保存しません。
+          </p>
+          <button className="btn lg block" disabled={collect.isPending}
+            onClick={() => { setError(''); collect.mutate({ code: locationCode, locate: true }); }}>
+            {collect.isPending ? <BtnSpinner /> : <><MapPin />{error ? 'もう一度確認する' : '現在地を確認してスタンプを取得'}</>}
+          </button>
+          <button className="btn ghost sm" style={{ marginTop: 8 }} disabled={collect.isPending}
+            onClick={() => { setError(''); setLocationCode(null); }}>別のQRコードを読み取る</button>
+        </div>
+      )}
+
+      {!locationCode && <div className="scan-stage">
         {scanning ? (
           <>
             <QrScanner onDetected={onDetected} onError={(m) => { setError(m); setScanning(false); }} />
@@ -87,7 +124,7 @@ export function ScanPage() {
             )}
           </div>
         )}
-      </div>
+      </div>}
 
       {scanning && (
         <button className="btn secondary block" style={{ marginTop: 16 }} onClick={() => setScanning(false)}>

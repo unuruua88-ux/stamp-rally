@@ -31,6 +31,8 @@ export interface RallyConfig {
   cover_image_url: string | null;
   logo_url: string | null;
   stamp_message: string;
+  location_check: boolean;
+  location_radius_m: number;
 }
 
 export interface RewardLevel {

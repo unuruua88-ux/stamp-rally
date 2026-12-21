@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { QRCodeCanvas } from 'qrcode.react';
 import {
-  ArrowLeft, Download, Eye, EyeOff, Link2, Pencil, Plus, Printer, QrCode, RefreshCw, Save, Search, Store, Trash2, X,
+  ArrowLeft, Download, ExternalLink, Eye, EyeOff, Link2, LocateFixed, MapPin, MapPinOff, Pencil, Plus, Printer, QrCode, RefreshCw, Save, Search, Store, Trash2, X,
 } from 'lucide-react';
 import {
   createShop, deleteShop, fetchAllShopCodes, fetchShop, fetchShops, rotateShopCode, updateShop, type ShopInput,
@@ -12,13 +12,15 @@ import { ImageUpload } from '@/components/ImageUpload';
 import { ErrorBox, Loading } from '@/components/Loading';
 import { BtnSpinner, EmptyState, Skeleton, Switch, useConfirm, useToast } from '@/components/ui';
 import { stampQrUrl } from '@/lib/format';
+import { getDeviceLocation, parseLatLng } from '@/lib/geolocation';
 import { errorMessage } from '@/lib/supabase';
-import { keys } from '@/hooks';
+import { keys, useRallyConfig } from '@/hooks';
 import { AdminHeader } from './AdminLayout';
 
 // ---------------------------------------------------------------- 一覧
 export function AdminShops() {
   const { data, isLoading, error } = useQuery({ queryKey: keys.shops, queryFn: fetchShops });
+  const locationCheck = useRallyConfig().data?.location_check;
   const [q, setQ] = useState('');
   const rows = (data ?? []).filter((s) => !q || `${s.name} ${s.address ?? ''}`.toLowerCase().includes(q.toLowerCase()));
 
@@ -56,7 +58,12 @@ export function AdminShops() {
                           </div>
                         </td>
                         <td data-label="住所" className="muted">{s.address || '—'}</td>
-                        <td data-label="状態">{s.active ? <span className="badge green"><Eye />公開</span> : <span className="badge"><EyeOff />非公開</span>}</td>
+                        <td data-label="状態">
+                          <div className="row wrap" style={{ gap: 6 }}>
+                            {s.active ? <span className="badge green"><Eye />公開</span> : <span className="badge"><EyeOff />非公開</span>}
+                            {locationCheck && s.latitude == null && <span className="badge gold" title="位置情報の確認が行われません"><MapPinOff />位置未設定</span>}
+                          </div>
+                        </td>
                         <td data-label="" className="actions-cell">
                           <Link to={`/admin/shops/${s.id}`} className="btn secondary sm"><Pencil />編集</Link>
                         </td>
@@ -180,6 +187,8 @@ export function AdminShopForm() {
             {text('phone', '電話番号')}
             {text('email', 'メールアドレス', { type: 'email' })}
             {text('google_map_url', 'Google マップ URL', { full: true, placeholder: '空欄なら住所で検索します' })}
+            <LocationField latitude={form.latitude} longitude={form.longitude} address={form.address}
+              onChange={(latitude, longitude) => setForm((f) => ({ ...f, latitude, longitude }))} />
           </div>
         </section>
 
@@ -215,6 +224,68 @@ export function AdminShopForm() {
         </div>
       </form>
     </>
+  );
+}
+
+/** 店舗の位置（スタンプ取得時の距離確認に使う）。Google マップの座標を貼り付けるか、店頭で現在地を登録する */
+function LocationField({ latitude, longitude, address, onChange }: {
+  latitude: number | null; longitude: number | null; address: string | null;
+  onChange: (latitude: number | null, longitude: number | null) => void;
+}) {
+  const toast = useToast();
+  const [text, setText] = useState('');
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // 読み込み・現在地で値が変わったら入力欄に反映（入力途中の文字は消さない）
+  useEffect(() => {
+    setText((t) => {
+      const p = parseLatLng(t);
+      if ((p?.latitude ?? null) === latitude && (p?.longitude ?? null) === longitude) return t;
+      return latitude == null || longitude == null ? '' : `${latitude}, ${longitude}`;
+    });
+  }, [latitude, longitude]);
+
+  const invalid = text.trim() !== '' && !parseLatLng(text);
+  useEffect(() => {
+    inputRef.current?.setCustomValidity(invalid ? '「35.7111, 139.7964」の形式で入力してください' : '');
+  }, [invalid]);
+
+  const locate = useMutation({
+    mutationFn: getDeviceLocation,
+    onSuccess: (p) => {
+      if (p.accuracy > 100) return toast.error(`現在地の誤差が大きいため登録しませんでした（約${Math.round(p.accuracy)}m）。スマートフォンで試すか、座標を貼り付けてください`);
+      onChange(Number(p.latitude.toFixed(6)), Number(p.longitude.toFixed(6)));
+      toast.success(`現在地を入力しました（誤差 約${Math.round(p.accuracy)}m）。保存すると反映されます`);
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+
+  const mapQuery = latitude != null && longitude != null ? `${latitude},${longitude}` : address;
+
+  return (
+    <div className="field full">
+      <label className="field-label" htmlFor="shop-location">店舗の位置（緯度, 経度）</label>
+      <input ref={inputRef} id="shop-location" className="input" placeholder="35.7111, 139.7964" value={text}
+        onChange={(e) => {
+          setText(e.target.value);
+          const p = parseLatLng(e.target.value);
+          onChange(p?.latitude ?? null, p?.longitude ?? null);
+        }} />
+      <span className="hint">
+        Google マップでお店を右クリックし、表示された数字をクリックするとコピーできます。登録すると、お店の近くでのみスタンプを取得できます。
+      </span>
+      <div className="row wrap" style={{ gap: 8, marginTop: 10 }}>
+        <button type="button" className="btn soft sm" disabled={locate.isPending} onClick={() => locate.mutate()}>
+          {locate.isPending ? <BtnSpinner /> : <><LocateFixed />現在地を使う（店頭で）</>}
+        </button>
+        {mapQuery && (
+          <a className="btn ghost sm" target="_blank" rel="noreferrer"
+            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`}>
+            <MapPin />地図で確認<ExternalLink />
+          </a>
+        )}
+      </div>
+    </div>
   );
 }
 

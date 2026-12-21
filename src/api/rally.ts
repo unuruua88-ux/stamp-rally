@@ -1,4 +1,5 @@
 import { supabase, unwrap } from '@/lib/supabase';
+import type { DeviceLocation } from '@/lib/geolocation';
 import type {
   ApplyRewardResult, CollectStampResult, Entry, RallyConfig, RewardApplication, RewardLevel, Stamp,
 } from '@/lib/types';
@@ -38,8 +39,11 @@ export async function fetchMyApplications(userId: string): Promise<RewardApplica
 }
 
 /** QR の中身（または URL）を送ってスタンプを押す。検証はすべて DB 側 */
-export async function collectStamp(code: string): Promise<CollectStampResult> {
-  return unwrap(await supabase.rpc('collect_stamp', { p_code: code })) as CollectStampResult;
+export async function collectStamp(code: string, location?: DeviceLocation): Promise<CollectStampResult> {
+  return unwrap(await supabase.rpc('collect_stamp', {
+    p_code: code,
+    ...(location && { p_lat: location.latitude, p_lng: location.longitude, p_accuracy: location.accuracy }),
+  })) as CollectStampResult;
 }
 
 export async function applyReward(entryId: string, rewardLevelId: string): Promise<ApplyRewardResult> {

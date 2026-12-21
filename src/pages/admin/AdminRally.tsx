@@ -37,6 +37,7 @@ function RallyConfigForm() {
         title: data.title, description: data.description, start_date: data.start_date, end_date: data.end_date,
         max_entries: data.max_entries, active: data.active, cover_image_url: data.cover_image_url,
         logo_url: data.logo_url, stamp_message: data.stamp_message,
+        location_check: data.location_check, location_radius_m: data.location_radius_m,
       });
     }
   }, [data]);
@@ -99,6 +100,22 @@ function RallyConfigForm() {
           <div className="full">
             <Switch checked={form.active} onChange={(v) => set('active', v)} label="ラリーを開催する" hint="オフにするとスタンプ取得・応募ができなくなります" />
           </div>
+        </div>
+      </section>
+
+      <section className="form-section">
+        <div className="sec-title"><h3>位置情報の確認</h3><p>QRコードの写真が共有されても、お店の外では使えないようにします。</p></div>
+        <div>
+          <Switch checked={form.location_check} onChange={(v) => set('location_check', v)} label="お店の近くでのみスタンプを取得できる"
+            hint="位置が登録されている店舗だけが対象です。店舗の編集画面で登録してください" />
+          {form.location_check && (
+            <label className="field" style={{ marginTop: 16, maxWidth: 260 }}>
+              <span>取得できる範囲（店舗からの距離・m）</span>
+              <input className="input" type="number" min={30} max={5000} required value={form.location_radius_m || ''}
+                onChange={(e) => set('location_radius_m', Number(e.target.value))} />
+              <span className="hint">おすすめは150m。屋内のGPS誤差として最大100mまで自動で上乗せされます</span>
+            </label>
+          )}
         </div>
       </section>
 
