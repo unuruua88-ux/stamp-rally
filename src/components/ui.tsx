@@ -1,6 +1,7 @@
 import {
   createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { AlertTriangle, CheckCircle2, Info, XCircle, type LucideIcon } from 'lucide-react';
 
 // =====================================================================
@@ -118,12 +119,14 @@ export function Modal({
     };
   }, [onClose]);
 
-  return (
+  // body 直下に出す：ページの .fade-in（transform）の中だと、下部タブやヘッダーの裏に隠れてしまう
+  return createPortal(
     <div className={`overlay${sheet ? ' sheet' : ''} ${className}`} onClick={onClose}>
       <div className="modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
