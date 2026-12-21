@@ -13,7 +13,7 @@ function last14(daily: { day: string; stamp_count: number }[]) {
     const d = new Date();
     d.setDate(d.getDate() - (13 - i));
     const key = d.toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' }); // YYYY-MM-DD
-    return { key, label: `${d.getMonth() + 1}/${d.getDate()}`, v: map.get(key) ?? 0 };
+    return { key, label: `${Number(key.slice(5, 7))}/${Number(key.slice(8))}`, v: map.get(key) ?? 0 };
   });
 }
 
@@ -50,7 +50,7 @@ export function AdminDashboard() {
                 <div className="bar-chart">
                   {days.map((d, i) => (
                     <div key={d.key} className="b">
-                      <div className="fill" data-v={`${d.v}件`} style={{ height: `${(d.v / max) * 100}%`, animationDelay: `${i * 30}ms` }} />
+                      <div className={`fill${d.v === 0 ? ' zero' : ''}`} data-v={`${d.v}件`} style={{ height: `calc((100% - 20px) * ${d.v / max})`, animationDelay: `${i * 30}ms` }} />
                       <small>{i % 2 === 1 ? d.label : ''}</small>
                     </div>
                   ))}

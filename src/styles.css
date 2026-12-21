@@ -667,7 +667,9 @@ a.stat:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
   transform-origin: bottom; animation: grow 0.7s var(--ease) both; position: relative; min-height: 3px;
 }
 .bar-chart .b .fill:hover::after { content: attr(data-v); position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; font-size: 0.7rem; padding: 2px 6px; border-radius: 6px; white-space: nowrap; }
-.bar-chart .b small { font-size: 0.62rem; color: var(--ink-3); white-space: nowrap; }
+.bar-chart .b .fill.zero { background: var(--line); }
+/* 日付を省略した日も同じ高さを確保し、棒の下端をそろえる（6px の gap と合わせて 20px） */
+.bar-chart .b small { flex: none; height: 14px; line-height: 14px; font-size: 0.62rem; color: var(--ink-3); white-space: nowrap; }
 @keyframes grow { from { transform: scaleY(0); } }
 .rank { list-style: none; margin: 0; padding: 0; }
 .rank li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 9px 0; }
