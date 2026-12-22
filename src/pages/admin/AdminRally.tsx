@@ -111,9 +111,9 @@ function RallyConfigForm() {
           {form.location_check && (
             <label className="field" style={{ marginTop: 16, maxWidth: 260 }}>
               <span>取得できる範囲（店舗からの距離・m）</span>
-              <input className="input" type="number" min={30} max={5000} required value={form.location_radius_m || ''}
+              <input className="input" type="number" min={5} max={5000} required value={form.location_radius_m || ''}
                 onChange={(e) => set('location_radius_m', Number(e.target.value))} />
-              <span className="hint">おすすめは150m。屋内のGPS誤差として最大100mまで自動で上乗せされます</span>
+              <span className="hint">スマートフォンが報告するGPSの誤差（最大100m）が自動で上乗せされるため、5mなどの小さい値でも店内で取得できます</span>
             </label>
           )}
         </div>

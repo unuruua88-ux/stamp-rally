@@ -11,3 +11,6 @@ Pass.txt
 # Local Netlify folder
 .netlify
 test-qr
+
+# Shop lists collected from the event site
+shop-data
