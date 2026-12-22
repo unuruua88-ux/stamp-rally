@@ -38,7 +38,7 @@ export function AppLayout() {
       <header className={`app-header${scrolled ? ' scrolled' : ''}`}>
         <div className="inner">
           <Link to="/" className="brand">
-            <img src={config?.logo_url || '/logo.png'} alt="" />
+            <img src={config?.logo_url || '/logo.svg'} alt="" />
             <span className="name truncate">{config?.title ?? 'スタンプラリー'}</span>
           </Link>
 

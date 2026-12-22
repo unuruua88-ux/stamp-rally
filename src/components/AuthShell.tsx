@@ -6,7 +6,7 @@ import { formatDate } from '@/lib/format';
 /** ログイン・登録画面の外枠。PC では左にビジュアル、右にフォーム */
 export function AuthShell({ children }: { children: ReactNode }) {
   const { data: config } = useRallyConfig();
-  const cover = config?.cover_image_url || '/cover.png';
+  const cover = config?.cover_image_url || '/cover.svg';
 
   return (
     <div className="auth">

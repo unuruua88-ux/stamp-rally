@@ -14,6 +14,7 @@ import { AdminDashboard } from '@/pages/admin/AdminDashboard';
 import { AdminApplications } from '@/pages/admin/AdminApplications';
 import { AdminShopForm, AdminShops } from '@/pages/admin/AdminShops';
 import { AdminShopQr } from '@/pages/admin/AdminShopQr';
+import { PrivacyPage, TermsPage } from '@/pages/LegalPages';
 import { AdminShopImport } from '@/pages/admin/AdminShopImport';
 import { AdminRally } from '@/pages/admin/AdminRally';
 import { AdminNoticeForm, AdminNotices } from '@/pages/admin/AdminNotices';
@@ -28,6 +29,8 @@ export function App() {
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/update-password" element={<UpdatePasswordPage />} />
       <Route path="/admin/login" element={<AdminLoginPage />} />
+      <Route path="/privacy" element={<PrivacyPage />} />
+      <Route path="/terms" element={<TermsPage />} />
 
       {/* 一般ユーザー（ログイン必須） */}
       <Route element={<RequireAuth />}>

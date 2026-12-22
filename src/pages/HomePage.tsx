@@ -1,8 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import {
-  CalendarDays, CheckCircle2, ChevronRight, Clock, Gift, History, PartyPopper, QrCode, Stamp, Trophy,
-} from 'lucide-react';
+import { CalendarDays, CheckCircle2, ChevronRight, Clock, Gift, History, PartyPopper, QrCode, Stamp, Store, Trophy } from 'lucide-react';
 import { applyReward, type MyCard } from '@/api/rally';
 import { isShippingInfoComplete } from '@/api/profile';
 import { useAuth } from '@/auth/AuthProvider';
@@ -47,7 +45,7 @@ export function HomePage() {
   return (
     <div className="page">
       <section className="hero">
-        <img className="cover" src={cfg.cover_image_url || '/cover.png'} alt="" />
+        <img className="cover" src={cfg.cover_image_url || '/cover.svg'} alt="" />
         <div className="content">
           <h1>{cfg.title}</h1>
           <div className="meta">
@@ -133,11 +131,17 @@ function StampCardView({ card, shops, levels, maxEntries }: {
   const count = card?.stamps.length ?? 0;
   const total = shops.length;
   const nextReward = levels.find((l) => l.stamps_required > count);
+  // 店舗が多いラリーでは全店舗のマスを並べず、次の賞品までのマスだけを出す
+  const many = total > 24;
+  const goal = many ? (nextReward?.stamps_required ?? Math.max(0, ...levels.map((l) => l.stamps_required))) || total : total;
+  const slots = many ? (goal <= 24 ? Math.max(goal, count) : count) : 0;
+  const byId = new Map(shops.map((s) => [s.id, s]));
+  const got = (card?.stamps ?? []).map((st) => byId.get(st.shop_id)).filter((s): s is Shop => !!s);
 
   return (
     <div className="card stamp-card">
       <div className="card-top">
-        <ProgressRing value={count} total={total} />
+        <ProgressRing value={count} total={goal} />
         <div className="grow">
           <h2>スタンプカード{maxEntries > 1 && card ? <span className="badge brand" style={{ marginLeft: 8, verticalAlign: 'middle' }}>{card.entry_number}口目</span> : null}</h2>
           <p className="muted" style={{ marginTop: 4 }}>
@@ -150,6 +154,29 @@ function StampCardView({ card, shops, levels, maxEntries }: {
 
       {total === 0 ? (
         <EmptyState icon={Stamp} title="参加店舗の準備中です" text="もうしばらくお待ちください" />
+      ) : many ? (
+        <>
+          {slots > 0 ? (
+            <div className="stamp-grid with-names">
+              {Array.from({ length: slots }, (_, i) => {
+                const shop = got[i];
+                if (!shop) return <div key={`empty-${i}`} className="stamp-slot">{i + 1}</div>;
+                return (
+                  <Link key={shop.id} to={`/shops/${shop.id}`} title={shop.name}
+                    className={`stamp-slot got${shop.id === justGot ? ' just-got' : ''}`}>
+                    <div className="hanko">
+                      {shop.stamp_image_url ? <img src={shop.stamp_image_url} alt={shop.name} /> : shop.name.slice(0, 6)}
+                    </div>
+                    <span className="slot-name truncate">{shop.name}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="muted center" style={{ margin: '20px 0 4px' }}>参加店舗でQRコードを読み取ると、ここにスタンプが押されます</p>
+          )}
+          <Link to="/shops" className="btn ghost block" style={{ marginTop: 16 }}><Store />参加店舗を見る（{total}店舗）</Link>
+        </>
       ) : (
         <div className="stamp-grid with-names">
           {shops.map((shop) => {

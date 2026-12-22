@@ -1,9 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import {
-  Bell, ChevronRight, Gift, KeyRound, LayoutDashboard, LogOut, PackageCheck, Save,
-} from 'lucide-react';
+import { Bell, ChevronRight, FileText, Gift, KeyRound, LayoutDashboard, LogOut, PackageCheck, Save, ShieldCheck } from 'lucide-react';
 import { isShippingInfoComplete, updateMyProfile } from '@/api/profile';
 import { useAuth } from '@/auth/AuthProvider';
 import { ProfileFields, emptyProfileForm, type ProfileForm } from '@/components/ProfileFields';
@@ -99,6 +97,8 @@ export function ProfilePage() {
             <ul className="menu-list">
               <li><Link to="/notices"><Bell />お知らせ<ChevronRight className="chev" /></Link></li>
               <li><Link to="/forgot-password"><KeyRound />パスワードを変更<ChevronRight className="chev" /></Link></li>
+              <li><Link to="/privacy"><ShieldCheck />プライバシーポリシー<ChevronRight className="chev" /></Link></li>
+              <li><Link to="/terms"><FileText />利用規約<ChevronRight className="chev" /></Link></li>
               {isAdmin && <li><Link to="/admin"><LayoutDashboard />管理画面<ChevronRight className="chev" /></Link></li>}
               <li><button className="danger" onClick={onLogout}><LogOut />ログアウト</button></li>
             </ul>

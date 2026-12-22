@@ -98,7 +98,9 @@ export function RegisterPage() {
         </label>
         <label className="check">
           <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
-          <span>利用規約・プライバシーポリシーに同意する</span>
+          <span>
+            <Link to="/terms" target="_blank">利用規約</Link>・<Link to="/privacy" target="_blank">プライバシーポリシー</Link>に同意する
+          </span>
         </label>
         <button className="btn block lg" disabled={busy || !agree}>{busy ? <BtnSpinner /> : '登録してはじめる'}</button>
       </form>
