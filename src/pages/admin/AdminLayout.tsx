@@ -54,7 +54,7 @@ export function AdminLayout() {
           <div className="avatar">{name.slice(0, 1).toUpperCase()}</div>
           <div className="grow">
             <div className="truncate" style={{ color: '#fff', fontSize: '0.85rem' }}>{name}</div>
-            <div style={{ fontSize: '0.7rem', color: '#8f847b' }}>管理者</div>
+            <div style={{ fontSize: '0.7rem', color: '#8d9bb5' }}>管理者</div>
           </div>
           <button className="icon-btn" aria-label="ログアウト" title="ログアウト"
             onClick={async () => { await signOut(); navigate('/admin/login'); }}>
@@ -107,7 +107,7 @@ export function AdminLoginPage() {
   }
 
   return (
-    <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', padding: 20, background: '#1d1916' }}>
+    <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', padding: 20, background: '#0f1f3a' }}>
       <div className="card fade-in" style={{ width: '100%', maxWidth: 400, padding: 28 }}>
         <div className="row" style={{ marginBottom: 20 }}>
           <div className="stat-icon tone-brand" style={{ width: 44, height: 44, borderRadius: 14, display: 'grid', placeItems: 'center' }}><Stamp /></div>

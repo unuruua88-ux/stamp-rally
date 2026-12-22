@@ -3,7 +3,7 @@ import { Stamp } from 'lucide-react';
 import { Modal } from './ui';
 import type { CollectStampResult } from '@/lib/types';
 
-const COLORS = ['#e03e1a', '#e9a23b', '#2b8a3e', '#1c7ed6', '#f783ac', '#ffd43b'];
+const COLORS = ['#1b3a6b', '#f5c000', '#2b8a3e', '#1c7ed6', '#f783ac', '#ffd43b'];
 
 /** スタンプ獲得時の演出（音・振動・紙吹雪・はんこアニメーション） */
 export function StampCelebration({ result, onClose }: { result: CollectStampResult; onClose: () => void }) {
