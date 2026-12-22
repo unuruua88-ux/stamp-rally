@@ -82,9 +82,10 @@ p { line-height: 1.8; margin: 0; }
 .stack-lg > * + * { margin-top: 20px; }
 .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pre { white-space: pre-line; }
-.hide-mobile { display: none !important; }
+@media (max-width: 959.98px) {
+  .hide-mobile { display: none !important; }
+}
 @media (min-width: 960px) {
-  .hide-mobile { display: revert !important; }
   .hide-desktop { display: none !important; }
 }
 
