@@ -1,17 +1,15 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { QRCodeCanvas } from 'qrcode.react';
 import {
-  ArrowLeft, Download, FileSpreadsheet, ExternalLink, Eye, EyeOff, Link2, LocateFixed, MapPin, MapPinOff, Pencil, Plus, Printer, QrCode, RefreshCw, Save, Search, Store, Trash2, X,
+  ArrowLeft, FileSpreadsheet, ExternalLink, Eye, EyeOff, Link2, LocateFixed, MapPin, MapPinOff, Pencil, Plus, QrCode, Save, Search, Store, Trash2, X,
 } from 'lucide-react';
 import {
-  createShop, deleteShop, fetchAllShopCodes, fetchShop, fetchShops, rotateShopCode, updateShop, type ShopInput,
+  createShop, deleteShop, fetchShop, fetchShops, updateShop, type ShopInput,
 } from '@/api/shops';
 import { ImageUpload } from '@/components/ImageUpload';
 import { ErrorBox, Loading } from '@/components/Loading';
 import { BtnSpinner, EmptyState, Skeleton, Switch, useConfirm, useToast } from '@/components/ui';
-import { stampQrUrl } from '@/lib/format';
 import { getDeviceLocation, parseLatLng } from '@/lib/geolocation';
 import { errorMessage } from '@/lib/supabase';
 import { keys, useRallyConfig } from '@/hooks';
@@ -285,81 +283,6 @@ function LocationField({ latitude, longitude, address, onChange }: {
             <MapPin />地図で確認<ExternalLink />
           </a>
         )}
-      </div>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------- QR 一覧（印刷・ダウンロード）
-export function AdminShopQr() {
-  const qc = useQueryClient();
-  const toast = useToast();
-  const confirm = useConfirm();
-  const shops = useQuery({ queryKey: keys.shops, queryFn: fetchShops });
-  const codes = useQuery({ queryKey: ['shop_codes'], queryFn: fetchAllShopCodes });
-
-  const rotate = useMutation({
-    mutationFn: rotateShopCode,
-    onSuccess: () => { toast.success('QRコードを再発行しました'); qc.invalidateQueries({ queryKey: ['shop_codes'] }); },
-    onError: (e) => toast.error(errorMessage(e)),
-  });
-
-  if (shops.isLoading || codes.isLoading) return <Loading />;
-  const error = shops.error || codes.error;
-
-  async function onRotate(id: string, name: string) {
-    const ok = await confirm({
-      title: `「${name}」のQRを再発行しますか？`, body: '印刷済みの古いQRコードは使えなくなります。',
-      confirmText: '再発行', danger: true, icon: RefreshCw,
-    });
-    if (ok) rotate.mutate(id);
-  }
-
-  return (
-    <>
-      <AdminHeader title="QRコード" sub="各店舗に掲示してください。スマホの標準カメラで読み取るとスタンプが押されます。">
-        <button className="btn sm no-print" onClick={() => window.print()}><Printer />すべて印刷</button>
-      </AdminHeader>
-      {error && <ErrorBox error={error} />}
-      {shops.data!.length === 0 ? (
-        <div className="card"><EmptyState icon={QrCode} title="店舗がありません"><Link to="/admin/shops/new" className="btn sm"><Plus />店舗を追加</Link></EmptyState></div>
-      ) : (
-        <div className="qr-sheet">
-          {shops.data!.map((shop) => (
-            <QrCard key={shop.id} name={shop.name} no={shop.stamp_number} active={shop.active}
-              url={codes.data?.[shop.id] ? stampQrUrl(shop.id, codes.data[shop.id]) : null}
-              busy={rotate.isPending} onRotate={() => onRotate(shop.id, shop.name)} />
-          ))}
-        </div>
-      )}
-    </>
-  );
-}
-
-function QrCard({ name, no, active, url, busy, onRotate }: {
-  name: string; no: number; active: boolean; url: string | null; busy: boolean; onRotate: () => void;
-}) {
-  const ref = useRef<HTMLCanvasElement>(null);
-
-  function download() {
-    const canvas = ref.current;
-    if (!canvas) return;
-    const a = document.createElement('a');
-    a.href = canvas.toDataURL('image/png');
-    a.download = `qr_${String(no).padStart(2, '0')}_${name}.png`;
-    a.click();
-  }
-
-  return (
-    <div className="qr-card">
-      {url ? (
-        <div className="qr-box"><QRCodeCanvas ref={ref} value={url} size={720} level="M" marginSize={2} /></div>
-      ) : <p className="muted">コードがありません</p>}
-      <h3>{name}</h3>
-      <div className="muted small">No.{no}{!active && ' · 非公開'}</div>
-      <div className="qr-actions no-print">
-        <button className="btn secondary sm" onClick={download} disabled={!url}><Download />PNG</button>
-        <button className="btn ghost sm" onClick={onRotate} disabled={busy}><RefreshCw />再発行</button>
       </div>
     </div>
   );
