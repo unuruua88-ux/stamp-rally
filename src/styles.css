@@ -741,3 +741,9 @@ table.table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
 }
 
 .field > span.row { display: flex; }
+
+/* CSV 一括登録の手順 */
+.import-steps { margin: 0; padding-left: 1.4em; display: grid; gap: 18px; }
+.import-steps li > strong, .import-steps li > span { display: block; }
+.import-steps li > span { margin-top: 4px; line-height: 1.7; }
+.upload > svg { width: 28px; height: 28px; color: var(--brand); flex-shrink: 0; }

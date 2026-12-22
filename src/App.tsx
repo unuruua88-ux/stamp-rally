@@ -13,6 +13,7 @@ import { AdminLayout, AdminLoginPage } from '@/pages/admin/AdminLayout';
 import { AdminDashboard } from '@/pages/admin/AdminDashboard';
 import { AdminApplications } from '@/pages/admin/AdminApplications';
 import { AdminShopForm, AdminShopQr, AdminShops } from '@/pages/admin/AdminShops';
+import { AdminShopImport } from '@/pages/admin/AdminShopImport';
 import { AdminRally } from '@/pages/admin/AdminRally';
 import { AdminNoticeForm, AdminNotices } from '@/pages/admin/AdminNotices';
 import { AdminUsers } from '@/pages/admin/AdminUsers';
@@ -48,6 +49,7 @@ export function App() {
           <Route path="shops" element={<AdminShops />} />
           <Route path="shops/new" element={<AdminShopForm />} />
           <Route path="shops/qr" element={<AdminShopQr />} />
+          <Route path="shops/import" element={<AdminShopImport />} />
           <Route path="shops/:id" element={<AdminShopForm />} />
           <Route path="rally" element={<AdminRally />} />
           <Route path="notices" element={<AdminNotices />} />

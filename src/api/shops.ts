@@ -33,3 +33,23 @@ export async function fetchAllShopCodes(): Promise<Record<string, string>> {
 export async function rotateShopCode(shopId: string): Promise<string> {
   return unwrap(await supabase.rpc('rotate_shop_code', { p_shop_id: shopId })) as string;
 }
+
+/** CSV 一括登録。新規はまとめて追加、既存（同じ店舗名）は書かれた列だけ更新する */
+export async function importShops(
+  creates: Partial<ShopInput>[],
+  updates: { id: string; values: Partial<ShopInput> }[],
+  onProgress: (done: number) => void,
+) {
+  let done = 0;
+  for (let i = 0; i < creates.length; i += 100) {
+    const chunk = creates.slice(i, i + 100);
+    // 書かれていない列は DB の既定値にする（公開 = true など）
+    unwrap(await supabase.from('shops').insert(chunk, { defaultToNull: false }));
+    onProgress((done += chunk.length));
+  }
+  for (let i = 0; i < updates.length; i += 8) {
+    const chunk = updates.slice(i, i + 8);
+    await Promise.all(chunk.map(async (u) => unwrap(await supabase.from('shops').update(u.values).eq('id', u.id))));
+    onProgress((done += chunk.length));
+  }
+}

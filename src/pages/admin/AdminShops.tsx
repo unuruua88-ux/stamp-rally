@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { QRCodeCanvas } from 'qrcode.react';
 import {
-  ArrowLeft, Download, ExternalLink, Eye, EyeOff, Link2, LocateFixed, MapPin, MapPinOff, Pencil, Plus, Printer, QrCode, RefreshCw, Save, Search, Store, Trash2, X,
+  ArrowLeft, Download, FileSpreadsheet, ExternalLink, Eye, EyeOff, Link2, LocateFixed, MapPin, MapPinOff, Pencil, Plus, Printer, QrCode, RefreshCw, Save, Search, Store, Trash2, X,
 } from 'lucide-react';
 import {
   createShop, deleteShop, fetchAllShopCodes, fetchShop, fetchShops, rotateShopCode, updateShop, type ShopInput,
@@ -27,6 +27,7 @@ export function AdminShops() {
   return (
     <>
       <AdminHeader title="店舗" sub={`${data?.length ?? 0}店舗が登録されています`}>
+        <Link to="/admin/shops/import" className="btn secondary sm"><FileSpreadsheet />CSVで一括登録</Link>
         <Link to="/admin/shops/qr" className="btn secondary sm"><QrCode />QRコード</Link>
         <Link to="/admin/shops/new" className="btn sm"><Plus />店舗を追加</Link>
       </AdminHeader>
