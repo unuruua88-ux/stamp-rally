@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, Lock, Mail, XCircle } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Info, Lock, Mail, XCircle } from 'lucide-react';
 import { sendPasswordReset, updatePassword } from '@/api/profile';
 import { AuthShell } from '@/components/AuthShell';
+import { GoogleButton } from '@/components/GoogleButton';
 import { BtnSpinner, useToast } from '@/components/ui';
 import { errorMessage } from '@/lib/supabase';
 
@@ -47,6 +48,17 @@ export function ForgotPasswordPage() {
           <button className="btn block lg" disabled={busy}>{busy ? <BtnSpinner /> : '送信する'}</button>
         </form>
       )}
+
+      <div className="alert info" style={{ marginTop: 20 }}>
+        <Info />
+        <div>
+          <strong>メールが届かない場合</strong>
+          <div className="small" style={{ marginTop: 4 }}>
+            迷惑メールフォルダもご確認ください。登録したメールアドレスが Gmail の場合は、下のボタンから Google でログインできます。
+          </div>
+        </div>
+      </div>
+      <div style={{ marginTop: 12 }}><GoogleButton next="/" /></div>
     </AuthShell>
   );
 }
