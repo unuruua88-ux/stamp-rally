@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom';
-import { ChevronRight, MapPinned, QrCode, Stamp } from 'lucide-react';
+import { CalendarDays, ChevronRight, Clock, MapPinned, QrCode, Stamp } from 'lucide-react';
 import { useNotices, useRallyConfig } from '@/hooks';
 import { ErrorBox } from '@/components/Loading';
 import { PageSkeleton } from '@/components/ui';
 import { isLive } from '@/pages/NoticePages';
-import { formatDotDate } from '@/lib/format';
+import { formatDate, formatDotDate } from '@/lib/format';
+import { rallyState } from '@/pages/StampsPage';
 
 /** トップ：バナー → お知らせ → 大きなボタン3つ */
 export function HomePage() {
@@ -14,13 +15,26 @@ export function HomePage() {
   if (config.isLoading) return <PageSkeleton />;
   if (config.error) return <div className="page"><ErrorBox error={config.error} /></div>;
   const cfg = config.data!;
+  const state = rallyState(cfg);
   const latest = (notices.data ?? []).filter(isLive).slice(0, 3);
 
   return (
     <div className="page home">
-      <div className="banner">
-        <img src={cfg.cover_image_url || '/cover.svg'} alt={cfg.title} />
-      </div>
+      <section className="hero">
+        <img className="cover" src={cfg.cover_image_url || '/cover.svg'} alt="" />
+        <div className="content">
+          <h1>{cfg.title}</h1>
+          <div className="meta">
+            {state === 'live' && <span className="pill live">開催中</span>}
+            {state === 'upcoming' && <span className="pill"><Clock />まもなく開始</span>}
+            {state === 'ended' && <span className="pill">終了しました</span>}
+            {state === 'paused' && <span className="pill">一時停止中</span>}
+            {cfg.start_date && (
+              <span className="pill"><CalendarDays />{formatDate(cfg.start_date)} 〜 {formatDate(cfg.end_date)}</span>
+            )}
+          </div>
+        </div>
+      </section>
 
       <section className="home-notices">
         <div className="row between">
