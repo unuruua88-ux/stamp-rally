@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { RequireAuth } from '@/auth/RequireAuth';
 import { AppLayout } from '@/components/AppLayout';
@@ -6,7 +7,9 @@ import { RegisterPage } from '@/pages/RegisterPage';
 import { ForgotPasswordPage, UpdatePasswordPage } from '@/pages/PasswordPages';
 import { HomePage } from '@/pages/HomePage';
 import { ScanPage } from '@/pages/ScanPage';
-import { ShopDetailPage, ShopsPage } from '@/pages/ShopPages';
+import { ShopDetailPage } from '@/pages/ShopPages';
+import { PageSkeleton } from '@/components/ui';
+import { StampsPage } from '@/pages/StampsPage';
 import { NoticeDetailPage, NoticesPage } from '@/pages/NoticePages';
 import { ProfilePage } from '@/pages/ProfilePage';
 import { AdminLayout, AdminLoginPage } from '@/pages/admin/AdminLayout';
@@ -19,6 +22,9 @@ import { AdminShopImport } from '@/pages/admin/AdminShopImport';
 import { AdminRally } from '@/pages/admin/AdminRally';
 import { AdminNoticeForm, AdminNotices } from '@/pages/admin/AdminNotices';
 import { AdminUsers } from '@/pages/admin/AdminUsers';
+
+// 地図ライブラリは地図ページを開いたときだけ読み込む
+const ShopMapPage = lazy(() => import('@/pages/ShopMapPage').then((m) => ({ default: m.ShopMapPage })));
 
 export function App() {
   return (
@@ -37,7 +43,8 @@ export function App() {
         <Route element={<AppLayout />}>
           <Route index element={<HomePage />} />
           <Route path="scan" element={<ScanPage />} />
-          <Route path="shops" element={<ShopsPage />} />
+          <Route path="shops" element={<Suspense fallback={<PageSkeleton />}><ShopMapPage /></Suspense>} />
+          <Route path="stamps" element={<StampsPage />} />
           <Route path="shops/:id" element={<ShopDetailPage />} />
           <Route path="notices" element={<NoticesPage />} />
           <Route path="notices/:id" element={<NoticeDetailPage />} />

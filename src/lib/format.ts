@@ -24,3 +24,11 @@ export const statusLabel: Record<ApplicationStatus, string> = {
 export function stampQrUrl(shopId: string, code: string): string {
   return `${window.location.origin}/scan?c=${encodeURIComponent(`STAMPCODE:${shopId}:${code}`)}`;
 }
+
+/** 2026.12.22 形式（東京時間） */
+export function formatDotDate(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const p = new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(iso));
+  const g = (t: string) => p.find((x) => x.type === t)?.value ?? '';
+  return `${g('year')}.${g('month')}.${g('day')}`;
+}

@@ -9,6 +9,7 @@ type Field = Exclude<keyof ShopInput, 'image_url' | 'stamp_image_url' | 'links'>
 export const SHOP_COLUMNS: { header: string; field: Field | 'location'; example: string }[] = [
   { header: '店舗名', field: 'name', example: '雷門カフェ' },
   { header: 'スタンプ番号', field: 'stamp_number', example: '1' },
+  { header: 'カテゴリ', field: 'category', example: '居酒屋' },
   { header: '紹介文', field: 'description', example: '浅草寺すぐそばの喫茶店です' },
   { header: '郵便番号', field: 'postal_code', example: '111-0032' },
   { header: '住所', field: 'address', example: '東京都台東区浅草1-2-3' },

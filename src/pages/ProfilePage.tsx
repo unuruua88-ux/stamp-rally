@@ -75,7 +75,6 @@ export function ProfilePage() {
 
   return (
     <div className="page">
-      <div className="page-title"><h1>マイページ</h1></div>
 
       <div className="profile-grid">
         <aside className="stack-lg">

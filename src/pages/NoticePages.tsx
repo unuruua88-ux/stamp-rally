@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, BellOff, ChevronRight, Megaphone } from 'lucide-react';
+import { BellOff, ChevronRight, Megaphone } from 'lucide-react';
 import { useNotices } from '@/hooks';
 import { ErrorBox } from '@/components/Loading';
 import { EmptyState, Skeleton } from '@/components/ui';
@@ -8,7 +8,7 @@ import { formatDate } from '@/lib/format';
 import type { Notice } from '@/lib/types';
 
 /** 管理者でログインしていても、ユーザー画面では公開中のものだけ表示 */
-function isLive(n: Notice): boolean {
+export function isLive(n: Notice): boolean {
   const now = Date.now();
   return n.is_published && new Date(n.publish_at).getTime() <= now && (!n.end_at || new Date(n.end_at).getTime() > now);
 }
@@ -24,7 +24,6 @@ export function NoticesPage() {
 
   return (
     <div className="page page-narrow">
-      <div className="page-title"><h1>お知らせ</h1></div>
       {cats.length > 2 && (
         <div className="chips" style={{ marginBottom: 16 }}>
           {cats.map((c) => <button key={c} className={`chip${cat === c ? ' active' : ''}`} onClick={() => setCat(c)}>{c}</button>)}
@@ -70,7 +69,6 @@ export function NoticeDetailPage() {
   return (
     <div className="page">
       <article className="article">
-        <Link to="/notices" className="back-link"><ArrowLeft />お知らせ一覧</Link>
         <div className="card">
           <div className="row"><span className="badge brand">{notice.category}</span><span className="muted small">{formatDate(notice.publish_at)}</span></div>
           <h1 style={{ margin: '12px 0 16px' }}>{notice.title}</h1>

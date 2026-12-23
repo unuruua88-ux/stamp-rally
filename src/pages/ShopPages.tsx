@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
-  ArrowLeft, CalendarX, CheckCircle2, Circle, Clock, ExternalLink, Mail, MapPin, Navigation, Phone, Search, Store,
+  CalendarX, CheckCircle2, Circle, Clock, ExternalLink, Mail, MapPin, Navigation, Phone, Search, Store,
 } from 'lucide-react';
 import { useMyCards, useShops } from '@/hooks';
 import { ErrorBox } from '@/components/Loading';
@@ -18,7 +18,7 @@ function mapUrl(shop: Shop): string | null {
 }
 
 /** 現在のカードで取得済みの店舗 ID */
-function useCollectedShopIds(): Set<string> {
+export function useCollectedShopIds(): Set<string> {
   const { data: cards } = useMyCards();
   const current = [...(cards ?? [])].reverse().find((c) => !c.completed_at);
   return new Set((current?.stamps ?? []).map((s) => s.shop_id));
@@ -117,7 +117,6 @@ export function ShopDetailPage() {
 
   return (
     <div className="page">
-      <Link to="/shops" className="back-link"><ArrowLeft />店舗一覧</Link>
       <div className="detail-hero">
         {shop.image_url ? <img src={shop.image_url} alt="" /> : <Store />}
       </div>

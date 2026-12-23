@@ -11,12 +11,21 @@ export async function fetchShop(id: string): Promise<Shop> {
 
 export type ShopInput = Omit<Shop, 'id'>;
 
+/** カテゴリ未入力のときは列ごと送らない（空欄は null に） */
+function clean<T extends Partial<ShopInput>>(input: T): T {
+  const out = { ...input };
+  if (out.category === undefined) delete out.category;
+  else if (!out.category?.trim()) out.category = null;
+  else out.category = out.category.trim();
+  return out;
+}
+
 export async function createShop(input: ShopInput): Promise<Shop> {
-  return unwrap(await supabase.from('shops').insert(input).select().single());
+  return unwrap(await supabase.from('shops').insert(clean(input)).select().single());
 }
 
 export async function updateShop(id: string, input: Partial<ShopInput>): Promise<Shop> {
-  return unwrap(await supabase.from('shops').update(input).eq('id', id).select().single());
+  return unwrap(await supabase.from('shops').update(clean(input)).eq('id', id).select().single());
 }
 
 export async function deleteShop(id: string) {

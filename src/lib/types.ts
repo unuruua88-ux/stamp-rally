@@ -64,6 +64,8 @@ export interface Shop {
   stamp_image_url: string | null;
   links: { label: string; url: string }[];
   stamp_message: string | null;
+  /** 業態（居酒屋・バーなど）。地図の絞り込みに使う */
+  category?: string | null;
   active: boolean;
 }
 

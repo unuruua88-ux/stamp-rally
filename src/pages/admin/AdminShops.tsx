@@ -167,6 +167,14 @@ export function AdminShopForm() {
               <span>スタンプ番号<span className="hint" style={{ display: 'inline', marginLeft: 6 }}>表示順</span></span>
               <input className="input" type="number" min={0} value={form.stamp_number} onChange={(e) => set('stamp_number', Number(e.target.value))} />
             </label>
+            <label className="field">
+              <span>カテゴリ<span className="hint" style={{ display: 'inline', marginLeft: 6 }}>地図の絞り込みに使います</span></span>
+              <input className="input" list="shop-categories" placeholder="居酒屋" value={form.category ?? ''}
+                onChange={(e) => set('category', e.target.value)} />
+              <datalist id="shop-categories">
+                {['居酒屋', 'バー', 'スナック', '焼き鳥', '寿司', 'ラーメン', 'カフェ', 'その他'].map((c) => <option key={c} value={c} />)}
+              </datalist>
+            </label>
             <label className="field full">
               <span>紹介文</span>
               <textarea className="input" value={form.description ?? ''} onChange={(e) => set('description', e.target.value)} />

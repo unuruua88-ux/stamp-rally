@@ -78,7 +78,6 @@ export function ScanPage() {
   return (
     <div className="page page-narrow">
       <div className="page-title center">
-        <h1>QRコードを読み取る</h1>
         <p>お店に掲示されているQRコードを枠の中に写してください</p>
       </div>
 
@@ -140,7 +139,7 @@ export function ScanPage() {
       <p className="muted center small" style={{ marginTop: 16 }}>スマートフォンの標準カメラアプリで読み取ることもできます</p>
 
       {result && (
-        <StampCelebration result={result} onClose={() => navigate('/', { state: { justGot: result.shop_id } })} />
+        <StampCelebration result={result} onClose={() => navigate('/stamps', { state: { justGot: result.shop_id } })} />
       )}
     </div>
   );
