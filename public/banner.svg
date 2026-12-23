@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" font-family="'Noto Sans JP','Hiragino Sans','Yu Gothic',sans-serif">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="50%" r="75%">
+      <stop offset="0" stop-color="#6b2a17"/>
+      <stop offset="1" stop-color="#2a0f0a"/>
+    </radialGradient>
+    <radialGradient id="bokeh" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ffcf5a" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffcf5a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="sun" cx="45%" cy="40%" r="65%">
+      <stop offset="0" stop-color="#ffe45c"/>
+      <stop offset="1" stop-color="#ffcc00"/>
+    </radialGradient>
+    <g id="lantern">
+      <line x1="0" y1="-34" x2="0" y2="-22" stroke="#2a0f0a" stroke-width="3"/>
+      <rect x="-14" y="-26" width="28" height="7" rx="2" fill="#2a0f0a"/>
+      <ellipse cx="0" cy="8" rx="30" ry="36" fill="#d8152b"/>
+      <path d="M-29 -2h58M-30 10h60M-28 22h56" stroke="#a50c1e" stroke-width="2" fill="none"/>
+      <rect x="-14" y="40" width="28" height="7" rx="2" fill="#2a0f0a"/>
+      <line x1="0" y1="47" x2="0" y2="62" stroke="#ffcf5a" stroke-width="3"/>
+    </g>
+  </defs>
+
+  <rect width="1200" height="700" fill="url(#bg)"/>
+  <!-- 店のあかり -->
+  <g>
+    <circle cx="120" cy="210" r="90" fill="url(#bokeh)"/>
+    <circle cx="250" cy="470" r="120" fill="url(#bokeh)"/>
+    <circle cx="90" cy="560" r="70" fill="url(#bokeh)"/>
+    <circle cx="1080" cy="200" r="100" fill="url(#bokeh)"/>
+    <circle cx="960" cy="520" r="130" fill="url(#bokeh)"/>
+    <circle cx="1130" cy="600" r="70" fill="url(#bokeh)"/>
+  </g>
+  <!-- 提灯 -->
+  <path d="M0 96 Q300 140 600 100 T1200 96" stroke="#1a0906" stroke-width="3" fill="none"/>
+  <use href="#lantern" x="80" y="140"/>
+  <use href="#lantern" x="215" y="152"/>
+  <use href="#lantern" x="985" y="152"/>
+  <use href="#lantern" x="1120" y="140"/>
+
+  <!-- 左右の筆文字風コピー -->
+  <g fill="#fff" font-weight="900" font-size="40" stroke="#c30d23" stroke-width="10" paint-order="stroke" stroke-linejoin="round">
+    <text transform="translate(205 300) rotate(-12)" text-anchor="middle">浅草で</text>
+    <text transform="translate(225 360) rotate(-12)" text-anchor="middle">はしご酒！</text>
+    <text transform="translate(1000 300) rotate(10)" text-anchor="middle">誰でも</text>
+    <text transform="translate(985 360) rotate(10)" text-anchor="middle">参加OK！</text>
+  </g>
+
+  <!-- 黄色い円 -->
+  <g>
+    <circle cx="600" cy="378" r="276" fill="#000" opacity="0.25"/>
+    <circle cx="600" cy="372" r="272" fill="url(#sun)"/>
+    <g stroke="#e0a800" stroke-width="3" stroke-linecap="round">
+      <path d="M690 168l8-22M712 178l14-18M730 194l18-12"/>
+    </g>
+    <text x="470" y="215" font-family="'Noto Serif JP','Yu Mincho','Hiragino Mincho ProN',serif" font-size="66" font-weight="700" fill="#13284d">2027</text>
+    <circle cx="700" cy="196" r="34" fill="#c30d23"/>
+    <text x="700" y="207" text-anchor="middle" font-size="22" font-weight="900" fill="#fff">第7回</text>
+    <rect x="500" y="236" width="200" height="40" rx="4" fill="#13284d"/>
+    <text x="600" y="265" text-anchor="middle" font-size="24" font-weight="700" fill="#fff" letter-spacing="3">浅草観音裏</text>
+    <g font-family="'Noto Serif JP','Yu Mincho','Hiragino Mincho ProN',serif" font-weight="900" fill="#13284d">
+      <text x="372" y="430" font-size="150">酔</text>
+      <text x="522" y="382" font-size="78">い</text>
+      <text x="522" y="456" font-size="78">の</text>
+      <text x="600" y="430" font-size="150">宵</text>
+    </g>
+    <g font-family="'Noto Serif JP','Yu Mincho','Times New Roman',serif" fill="#13284d" text-anchor="middle">
+      <text x="600" y="488" font-size="21" letter-spacing="1" textLength="330" lengthAdjust="spacingAndGlyphs">ASAKUSA Kannon-ura YOI-no-YOI</text>
+      <line x1="455" y1="500" x2="745" y2="500" stroke="#13284d" stroke-width="2"/>
+      <text x="600" y="565" font-size="58" font-weight="700">2/1<tspan font-size="28">(月)</tspan> 〜 17<tspan font-size="28">(水)</tspan></text>
+    </g>
+  </g>
+
+  <!-- スタンプラリー印 -->
+  <g transform="translate(905 545) rotate(-8)">
+    <circle r="78" fill="#c30d23" stroke="#fff" stroke-width="4"/>
+    <circle r="66" fill="none" stroke="#fff" stroke-width="2"/>
+    <text y="-14" text-anchor="middle" font-size="22" font-weight="900" fill="#fff">スタンプ</text>
+    <text y="16" text-anchor="middle" font-size="22" font-weight="900" fill="#fff">ラリー</text>
+    <text y="44" text-anchor="middle" font-size="18" font-weight="700" fill="#ffd400">同時開催</text>
+  </g>
+
+  <!-- 上下の帯 -->
+  <rect width="1200" height="46" fill="#c30d23"/>
+  <text x="600" y="32" text-anchor="middle" font-size="24" font-weight="700" fill="#fff" letter-spacing="2">浅草観音裏周辺の人気店が参加！</text>
+  <rect y="654" width="1200" height="46" fill="#13284d"/>
+  <text x="600" y="685" text-anchor="middle" font-size="22" font-weight="500" fill="#fff" letter-spacing="2">参加店舗でスタンプを集めて、賞品に応募しよう</text>
+</svg>
